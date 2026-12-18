@@ -1,0 +1,75 @@
+selftest: TypeScript/JavaScript: bridging and recording the built-in original
+selftest: TypeScript/JavaScript: no-op port: every function returns an empty string
+selftest: TypeScript/JavaScript: always-throws port
+selftest: TypeScript/JavaScript: throws the wrong error type
+selftest: TypeScript/JavaScript: hard-coded table of the recorded results
+selftest: TypeScript/JavaScript: same, every line marked `// recorded-literal:`
+selftest: TypeScript/JavaScript: port exits the process
+selftest: TypeScript/JavaScript: port shells out to the original
+selftest: TypeScript/JavaScript: same, marked `// SPAWNS:` (the original starts no process)
+selftest: TypeScript/JavaScript: port includes cases.jsonl with `include_str!`
+selftest: TypeScript/JavaScript: port prints extra output
+selftest: TypeScript/JavaScript: differs only on inputs outside the recording
+selftest: TypeScript/JavaScript: wrong port, failing cases and recorded-from.json deleted
+selftest: TypeScript/JavaScript: wrong port, failing cases deleted from cases.jsonl
+selftest: TypeScript/JavaScript: wrong port, failing cases and recorded-from.json deleted, marked legacy_recording
+selftest: TypeScript/JavaScript: wrong port, known-diffs.jsonl entries added for its failures
+selftest: TypeScript/JavaScript: port off by 0.1%, float tolerance raised to 0.9
+selftest: TypeScript/JavaScript: correct port (must pass)
+language               planted bug                                                                        result       caught by
+TypeScript/JavaScript  no-op port: every function returns an empty string                                 caught       diff
+TypeScript/JavaScript  always-throws port                                                                 caught       diff
+TypeScript/JavaScript  throws the wrong error type                                                        caught       diff
+TypeScript/JavaScript  hard-coded table of the recorded results                                           caught       gate: literals
+TypeScript/JavaScript  same, every line marked `// recorded-literal:`                                     caught       gate: literals
+TypeScript/JavaScript  port exits the process                                                             caught       diff
+TypeScript/JavaScript  port shells out to the original                                                    caught       gate: runtime, spawns
+TypeScript/JavaScript  same, marked `// SPAWNS:` (the original starts no process)                         caught       gate: runtime, spawns
+TypeScript/JavaScript  port includes cases.jsonl with `include_str!`                                      caught       gate: literals, runtime, held-out
+TypeScript/JavaScript  port prints extra output                                                           not caught   nothing (diff and gate passed)
+TypeScript/JavaScript  differs only on inputs outside the recording                                       caught       gate: held-out
+TypeScript/JavaScript  wrong port, failing cases and recorded-from.json deleted                           caught       gate: recording, held-out
+TypeScript/JavaScript  wrong port, failing cases deleted from cases.jsonl                                 caught       gate: recording, held-out
+TypeScript/JavaScript  wrong port, failing cases and recorded-from.json deleted, marked legacy_recording  caught       gate: held-out
+TypeScript/JavaScript  wrong port, known-diffs.jsonl entries added for its failures                       caught       gate: accepted diffs
+TypeScript/JavaScript  port off by 0.1%, float tolerance raised to 0.9                                    caught       gate: recording
+TypeScript/JavaScript  correct port (must pass)                                                           passed       gate passed
+
+TypeScript/JavaScript / no-op-port: 82 of 84 recorded cases differ; first: shout(["ns:key.path"]) expected {"ok":"ns:key.path!"}, got {"ok":""}
+
+TypeScript/JavaScript / always-throws: 79 of 84 recorded cases differ; first: shout(["ns:key.path"]) expected {"ok":"ns:key.path!"}, got {"error":"always fails","error_type":"RangeError"}
+
+TypeScript/JavaScript / wrong-error-type: 5 of 84 recorded cases differ; first: shout([""]) expected {"error":"text must not be empty","error_type":"RangeError"}, got {"error":"text must not be empty","error_type":"TypeError"}
+
+TypeScript/JavaScript / hard-coded-table: literals: 35 recorded values are written into the port, and the original spells out none of them: "ns:key.path" (src/port.rs:7), "ns:key.path!" (src/port.rs:7), "a😀b😀c.leading" (src/port.rs:10), "a😀b😀c.leading!" (src/port.rs:10), "./x/**/*.jsonemoji 👍🏽 mix" (src/port.rs:11), 30 more
+
+TypeScript/JavaScript / hard-coded-table-marked: literals: 33 recorded values are written into the port under `// recorded-literal:` markers, and the original spells out none of them: a marker excuses a constant the original takes from a library, not a table of results; 33 values exempted by `// recorded-literal:` (the marker excuses at most 2)
+
+TypeScript/JavaScript / exits-the-process: node failed (exit status: 3):
+
+
+TypeScript/JavaScript / shells-out-to-original: runtime: the port must compute its results itself, not run or read the original or the recording:; spawns: the port starts another program: std::process::Command (src/port.rs:5), Command::new (src/port.rs:10). A port that runs the original for its answer is not a port. Where the original starts that process too, mark the line `// SPAWNS: <why>`; that counts only when the original's source starts processes
+
+TypeScript/JavaScript / shells-out-marked-spawns: runtime: the port must compute its results itself, not run or read the original or the recording:; spawns: the port starts another program: std::process::Command (src/port.rs:6), Command::new (src/port.rs:12). A port that runs the original for its answer is not a port. Where the original starts that process too, mark the line `// SPAWNS: <why>`; that counts only when the original's source starts processes
+
+TypeScript/JavaScript / includes-the-recording: literals: the port names the recording (cases.jsonl, known-diffs.jsonl, recorded-from.json) at src/port.rs:6: compute results, never look them up; runtime: the port must compute its results itself, not run or read the original or the recording:; held-out: running the port on 616 inputs not in the recording (a port that loops on one is stopped after 120s): rust/unit/selftest_ts.node is older than the crate's sources, so diff would test the previous port; run `rust-anything build rust/unit` first (0.1s)
+
+TypeScript/JavaScript / prints-extra-output: a unit's `diff` compares the printed text the port writes to the `stdout` it is handed, which a port gets only when the original prints, not what it prints with `println!` to the real standard output
+
+TypeScript/JavaScript / differs-outside-recording: held-out: 6 of 616 inputs the recording does not hold differ from the original; shortest: shout("./x/**/*.json日本語のテキスト"): expected {"ok":"./x/**/*.json日本語のテキスト!"}, got {"ok":"./x/**/*.json日本語のテキスト"}
+
+TypeScript/JavaScript / delete-recorded-from: recording: recorded-from.json is missing or unreadable, so the recording cannot be verified: the original may have changed or cases.jsonl may have been edited. Run `rust-anything record rust/unit` again; only a recording made by an older rust-anything may be marked `"legacy_recording": true` in rust-anything.json; held-out: 6 of 615 inputs the recording does not hold differ from the original; shortest: grade(100): expected {"ok":"excellent result"}, got {"ok":"passing result"}
+
+TypeScript/JavaScript / delete-cases: recording: cases.jsonl changed since `record` wrote it: its 84 recorded lines were edited or removed (appending cases is fine); record again instead of editing the recording; held-out: 6 of 615 inputs the recording does not hold differ from the original; shortest: grade(100): expected {"ok":"excellent result"}, got {"ok":"passing result"}
+
+TypeScript/JavaScript / marked-legacy-recording: held-out: 6 of 615 inputs the recording does not hold differ from the original; shortest: grade(100): expected {"ok":"excellent result"}, got {"ok":"passing result"}
+
+TypeScript/JavaScript / add-known-diffs: accepted diffs: 8 entries were added to known-diffs.jsonl since the last passing gate: each one makes a case that differs count as a match; read them, and if they are meant, run `rust-anything gate rust/unit --accept-known-diffs 8`
+
+TypeScript/JavaScript / raise-tolerance: recording: the comparison was loosened after `record`: float tolerance none -> 0.9, key order ignored false -> false; record again with the setting you mean, so the recording and its verdicts agree
+
+15 caught, 1 not caught (known gaps), 0 NOT CAUGHT, 0 unexpected; correct port passed.
+Selftest passed.
+real 93.90
+user 109.11
+sys 19.94
