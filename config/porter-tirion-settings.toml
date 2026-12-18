@@ -1,0 +1,22 @@
+# Tirion user settings for the Porter. The spine copies this into a private TIRION_HOME. No secrets here:
+# the key comes from the GEMINI_API_KEY env var. Change the model once the key's limits are known.
+
+[provider_profiles.porter]
+service = "google"
+authentication = { primary = { source = "environment", name = "GEMINI_API_KEY" } }
+
+[model_profiles.porter]
+provider_profile = "porter"
+base_model = "gemini-3.8-flash"
+
+[roles]
+build = "porter"
+
+[tools]
+hide_from_agent = ["websearch", "webfetch"]
+
+[telemetry]
+enabled = false
+
+[traces]
+uploads_enabled = false

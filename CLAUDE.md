@@ -1,12 +1,14 @@
 # CLAUDE.md: Moonrust (working name)
 
-Read this first. Last updated 2026-12-18 (day 1). Paths are relative to the repo root.
+Read this first. Last updated 2026-12-19 (day 2). Paths are relative to the repo root.
+
+**Who does what** (Tirion loads this file too): if you are **Tirion**, you write the product code; follow the prompt you were given and `docs/ARCHITECTURE.md`, and ignore the lines addressed to Claude. If you are **Claude**, you write prompts, config and docs, review Tirion's output, and do not write product code.
 
 ## Project
 
 Hackathon entry for WeMakeDevs × Sonar × Future AGI "Night Shift". Closes **Wed 2026-12-23 23:59 IST**; aim to submit by ~20:00 IST.
 
-Pitch: "Everyone wants to rewrite it in Rust. Moonrust tells you overnight whether it's worth it, with the speedup measured in your real app and proof that nothing changed." An Omega agent crew profiles a repo, has Tirion port hot functions to Rust, proves behaviour with rust-anything, checks quality with SonarQube, measures speed, and writes a morning report.
+Pitch: "Everyone wants to rewrite it in Rust. Moonrust tells you overnight whether it's worth it, with the speedup measured in your real app and proof that nothing changed." An Omega workflow profiles a repo, has Tirion port hot functions to Rust, proves behaviour with rust-anything, checks quality with SonarQube, measures speed, and writes a morning report.
 
 The full implementation prompt was pasted into chat on day 1 and is not saved as a file. This file holds its essentials.
 
@@ -30,44 +32,56 @@ The full implementation prompt was pasted into chat on day 1 and is not saved as
 - Versions: Rust 1.100.1 (rustfmt, clippy), Node 24.24.0, npm 11.21.3, rust-anything 6.1.0, Tirion 0.5.0.983, gh 2.108.0, Apple clang 21. Tirion keeps its own data in `~/.tirion`.
 - Not installed: hyperfine, autocannon, sonar-scanner, cargo-llvm-cov.
 
-## Done on day 1
-
-1. Checked the machine, tools and package config (no work mirrors found).
-2. Read rust-anything's docs and source (sparse checkout without `port.rs`), the hackathon rules, Tirion docs, Gemini docs, npm registry and Omega cookbook.
-3. Installed the toolchain above; downloads were checksum-verified (Tirion also signature-verified).
-4. `rust-anything doctor`: TS and Python OK.
-5. `rust-anything selftest --lang ts` and `--lang python`: each 15 planted cheats caught, 0 uncaught, 1 known gap (a port printing extra output passes `diff` and `gate`), correct port passes.
-6. `vercel/ms` @ `4ff48ce` in `scratch/spike/ms`: 167/167 Jest tests; napi crate `rust/index-rs`; 1,193 cases recorded (340 from tests). `port.rs` is still stubs.
-7. Omega 1.5.0 (`omega-core`, `-sdk`, `-memory`, CLI `@future-agi/omega`) in `scratch/spike/omega`: cookbook 39 (crash/resume) and 52 (stdin subagent) pass with imports rewritten from `@omega/core`.
-8. Created `.gitignore` (`.env`, `node_modules/`, `target/`, `.rust-anything/`; `scratch/` is committed, at the owner's request), `docs/day1-spike.md`, and this file. Nothing committed or pushed.
-
-Redo step 6:
+## Recording `vercel/ms` again
 
 ```sh
-source ../.toolchain/env.sh
-git clone https://github.com/vercel/ms.git scratch/spike/ms && cd scratch/spike/ms && git checkout 4ff48ce
+source ../.toolchain/env.sh   # before changing directory
+git clone https://github.com/vercel/ms.git ../moonrust-targets/ts/ms && cd ../moonrust-targets/ts/ms && git checkout 4ff48ce
 npx -y pnpm@10.33.0 install --frozen-lockfile --ignore-scripts
 rust-anything analyze .
 rust-anything bridge . src/index.ts --kind napi   # analyze defaults to wasm; the reference used napi
 rust-anything record rust/index-rs --from-tests -- npx jest
 ```
 
+## Current design (owner's direction, 2026-12-19): deterministic spine, watchman agents
+
+Full contract: `docs/ARCHITECTURE.md`. It replaces the many-agent crew in the original prompt.
+
+- Omega runs rust-anything, git/`gh` and the SonarQube API as plain, checkpointed, journaled, idempotent tool steps. No model calls there. No `rust-anything go`.
+- Tirion (headless subagent) is the only model doing real work: it writes `port.rs`.
+- Watchmen: rule-based watchdog (no model); Shift Lead agent only on events; Reporter agent once. Under 30 watchman calls a night.
+- Thin slice on `vercel/ms`: port → diff (feed failures back, max 3, then park) → gate → bench, ledger, heartbeat, mini `MORNING_REPORT.md`.
+- **Done when** the gate passes (or the unit is parked with a reason) and `kill -9` during the Tirion step resumes without redoing finished steps.
+- **Order after that:** colorsys, then commit/PR with the SonarQube + Tirion fix loop, then fuzzing.
+
+## Where things are
+
+- This repo: `docs/`, `prompts/` (`build/01`-`04` and `porter.md`), `config/`, project config. **No `src/` yet.**
+- `../moonrust-targets/` (local git repo, no commits, no remote): `ts/ms` = `vercel/ms` @ `4ff48ce` with `rust/index-rs`, 1,193 cases, `port.rs` stubs (`diff` 0/1193). Its upstream `.git` is at `../.spike-ms-upstream.git`.
+- `scratch/` (git-ignored): diagnostics, Omega cookbook spike, fake model server.
+
+## Done
+
+- Day 1: machine and docs checks, toolchain, `rust-anything selftest` (each language: 15 planted cheats caught, 0 uncaught, 1 known gap: extra printed output passes), `vercel/ms` recorded, Omega cookbook 39 and 52 pass. Owner committed and pushed this (`d792740`), including `scratch/`.
+- Day 2: moved `ms` to the targets repo; took `scratch/` out of the index and re-ignored it; added project config and pinned dependencies (no `@omega` scope); tested Omega journal and Tirion session behaviour after `kill -9`; wrote the design and prompts. **Not committed.**
+
+## Verified today (evidence in `docs/evidence/`)
+
+- Omega: in-flight step re-runs on resume. With `OMEGA_TOOL_JOURNAL_DIR`, a tool killed mid-call **fails** the resume unless annotated `idempotent`. `fileWorkflowToolJournal` is not exported.
+- Tirion: same `--session-id` resumes; a kill before the first reply saves nothing, so always send the full task; workspace is the git repo root; it loads `CLAUDE.md`; hiding web tools works.
+
 ## Status and next step
 
-| Spike step | State |
-| --- | --- |
-| 1 tooling, 2 rust-anything, 3 ms record | Done |
-| 4 Tirion ports `ms` (target `diff` 1193/1193, then `gate`), count model requests | **Next.** Needs a model choice |
-| 5 colorsys, 6 profile/bench, 7 SonarQube Cloud | Not started |
-| 8 Omega | Recipes pass; Gemini wiring untested |
+**Blocked on a model for Tirion.** Next action: run `prompts/build/01-spine.md` (command in `docs/tirion-log.md`), review, then 02, 03, 04, then the live run.
 
 Waiting on the owner:
 
-- **Model for Tirion.** No Gemini key yet. `tirion auth status` shows `claude_code` usable (the Claude Pro plan signed in through Claude Code); not used so far, ask first, and note it shares the plan's quota. Gemini: `tirion auth login --setup`, not `gemini-4-neon` (paid only, and Tirion's Google default).
-- Plug the Mac in (was 36% on battery).
-- SonarQube Cloud account; ask on the hackathon Discord what the "event's quality gate" is.
-- `docs/PLAN.md` and `docs/RUST_ANYTHING_ANALYSIS.md` are referenced by the prompt but were never provided.
-- Confirm the proposed plan changes below.
+- A Gemini API key (promised), with the daily limits from the AI Studio rate-limit page. Alternative: `tirion auth status` shows `claude_code` (Claude Pro plan) usable; **not approved, do not use without a yes**.
+- A licence for the repo (the rules require one; MIT suggested) and the name to put on it.
+- SonarQube Cloud project (fill `sonar-project.properties`); what the event's quality gate is.
+- Plug the Mac in for night runs.
+
+Remind the owner to **start screen recording** before each build session.
 
 ## Verified facts that differ from the prompt
 
@@ -97,7 +111,7 @@ Clean room: reuse target, commit, `inputs.jsonl`, method and published numbers; 
 
 **Demo apps** (written by Tirion, switched to Rust only on a demo branch): SearchBox (Node; Fuse.js over ~50k titles, `vercel/ms` for TTL; autocannon; req/s, p50/p95/p99, CPU) and DidYouMean (Python; `difflib` over ~50k words; 10k misspellings; hyperfine). Measure before, `enable`, `disable` (diff must be empty).
 
-**Crew**: Shift Lead (agent) → Scout → Recorder → Porter (Tirion, max 3 turns per unit per night) → Verifier → Hunter (fuzz) → Judge (gate) → Bencher → Clerk (commit, PR, Sonar) → App Prover → Reporter (agent), plus a human approval inbox. Reasoning agents on Flash-Lite. On 429 back off 30/60/120 s; if quota is gone keep CPU-only agents running.
+**Crew (original prompt, superseded by the design above)**: Shift Lead (agent) → Scout → Recorder → Porter (Tirion, max 3 turns per unit per night) → Verifier → Hunter (fuzz) → Judge (gate) → Bencher → Clerk (commit, PR, Sonar) → App Prover → Reporter (agent), plus a human approval inbox. Reasoning agents on Flash-Lite. On 429 back off 30/60/120 s; if quota is gone keep CPU-only agents running.
 
 **Per unit**, every step checkpointed: bridge → record → port → verify → hunt → judge → bench → commit (marker `[mr:<unit>:<sha256(port.rs)>]`, skip if in git log) → upsert one PR per `night/<date>` → Sonar gate (issues back to Porter) → app proof → verdict. Parked after 3 turns with the reason.
 
@@ -119,14 +133,13 @@ Clean room: reuse target, commit, `inputs.jsonl`, method and published numbers; 
 
 **README order**: hook + before/after GIF → idea → app results → viability map → three judges → can it cheat → pull the plug → reference vs ours → honesty → how it works → try it → built with Tirion → credits. **Video**: hook, Tirion builds crew, night run with a caught mismatch, live pull-the-plug, before/after, viability map, morning report.
 
-## Proposed plan changes (not yet confirmed)
+## Still open from the original prompt
 
-- Build the visible SonarQube → Tirion fix loop and Omega hand-offs early; they carry most of the score.
-- Fuse batch speed needs a call-site change that `enable`/`disable` does not cover: put a switchable batch call in SearchBox.
+- Fuse batch speed needs a call-site change that `enable`/`disable` does not cover: a switchable batch call in SearchBox.
 - colorsys cannot reach SHIP with no app using it: give it a small workload.
 - DidYouMean needs a vendored `difflib`, since `enable` edits source files.
 - Coverage on new Rust code must be collected from the Node/Python replay (untested).
 
 ## More detail
 
-`docs/day1-spike.md` (day-1 evidence and sources). Raw logs: `scratch/spike/`. The upstream `.git` of `scratch/spike/ms` was moved to `../.spike-ms-upstream.git`.
+`docs/ARCHITECTURE.md`, `docs/day1-spike.md`, `docs/evidence/`.

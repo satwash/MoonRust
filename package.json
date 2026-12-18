@@ -1,0 +1,25 @@
+{
+  "name": "moonrust",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Overnight Rust viability lab: an Omega spine runs rust-anything, Tirion writes the ports.",
+  "type": "module",
+  "engines": { "node": ">=22.18.0" },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "coverage": "vitest run --coverage",
+    "night": "node src/watchdog.ts"
+  },
+  "dependencies": {
+    "@future-agi/omega-core": "1.5.0",
+    "@future-agi/omega-memory": "1.5.0",
+    "@future-agi/omega-sdk": "1.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "typescript": "~5.9.3",
+    "vitest": "5.1.2"
+  }
+}

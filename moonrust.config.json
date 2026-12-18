@@ -1,0 +1,16 @@
+{
+  "targetsDir": "../moonrust-targets",
+  "runsDir": "runs",
+  "units": [{ "id": "ms", "repo": "ts/ms", "crate": "rust/index-rs", "expectedCases": 1193 }],
+  "porter": { "maxAttempts": 3, "timeoutSeconds": 1200, "maxModelRequests": 60 },
+  "watchdog": { "heartbeatSeconds": 300, "stuckStepSeconds": 1800, "nightBudgetSeconds": 23400, "stopFile": "STOP" },
+  "watchmen": { "maxModelCallsPerNight": 30 },
+  "rustAnything": {
+    "allowedCommands": ["build", "diff", "fuzz", "gate", "bench"],
+    "forbiddenFlags": [
+      "--accept-known-diffs", "--accept-known-failures", "--accept-smaller-recording", "--accept-dropped",
+      "--accept-missing-baseline", "--held-out-cases", "--float-tolerance", "--allow-large-tolerance",
+      "--ignore-key-order", "--write-known-failures", "--allow-dropped", "--force", "--partial"
+    ]
+  }
+}

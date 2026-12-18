@@ -1,0 +1,12 @@
+# omega-core 1.5.0, node v24.24.0, 2026-12-19 00:23 IST; tools a, b, c; child killed with SIGKILL, then resumed
+## tools without annotations
+during-b             no-journal signal=SIGKILL before=[a,b] after-resume=[b,c] | resume status succeeded
+during-b             journal    signal=SIGKILL before=[a,b] after-resume=[] | resume status failed
+before-checkpoint-b  no-journal signal=SIGKILL before=[a,b] after-resume=[b,c] | resume status succeeded
+before-checkpoint-b  journal    signal=SIGKILL before=[a,b] after-resume=[c] | resume status succeeded
+WHY "Durable tool step tool-node-9ae56f5f9e0f3961fdae6bd9423654d1ea3db56673e80bdc4005843f40712145 is started; its external effect is indeterminate, so Omega will not execute it again."
+## tools annotated idempotent
+during-b             no-journal signal=SIGKILL before=[a,b] after-resume=[b,c] | resume status succeeded
+during-b             journal    signal=SIGKILL before=[a,b] after-resume=[b,c] | resume status succeeded
+before-checkpoint-b  no-journal signal=SIGKILL before=[a,b] after-resume=[b,c] | resume status succeeded
+before-checkpoint-b  journal    signal=SIGKILL before=[a,b] after-resume=[c] | resume status succeeded
