@@ -1,6 +1,6 @@
 # CLAUDE.md: Moonrust (working name)
 
-Read this first. Last updated 2026-12-19 (day 2). Paths are relative to the repo root.
+Read this first. Last updated 2026-12-19 (day 2, design approved by the owner). Paths are relative to the repo root.
 
 **Who does what** (Tirion loads this file too): if you are **Tirion**, you write the product code; follow the prompt you were given and `docs/ARCHITECTURE.md`, and ignore the lines addressed to Claude. If you are **Claude**, you write prompts, config and docs, review Tirion's output, and do not write product code.
 
@@ -43,58 +43,66 @@ rust-anything bridge . src/index.ts --kind napi   # analyze defaults to wasm; th
 rust-anything record rust/index-rs --from-tests -- npx jest
 ```
 
-## Current design (owner's direction, 2026-12-19): deterministic spine, watchman agents
+## Current design: deterministic spine, watchman agents
 
 Full contract: `docs/ARCHITECTURE.md`. It replaces the many-agent crew in the original prompt.
 
-- Omega runs rust-anything, git/`gh` and the SonarQube API as plain, checkpointed, journaled, idempotent tool steps. No model calls there. No `rust-anything go`.
+- Omega runs rust-anything, cargo, git/`gh` and SonarQube as plain, checkpointed, journaled, idempotent tool steps. No model calls there. No `rust-anything go`.
 - Tirion (headless subagent) is the only model doing real work: it writes `port.rs`.
-- Watchmen: rule-based watchdog (no model); Shift Lead agent only on events; Reporter agent once. Under 30 watchman calls a night.
-- Thin slice on `vercel/ms`: port → diff (feed failures back, max 3, then park) → gate → bench, ledger, heartbeat, mini `MORNING_REPORT.md`.
-- **Done when** the gate passes (or the unit is parked with a reason) and `kill -9` during the Tirion step resumes without redoing finished steps.
-- **Order after that:** colorsys, then commit/PR with the SonarQube + Tirion fix loop, then fuzzing.
+- Watchmen: rule-based watchdog; Shift Lead agent only after two failed attempts (park early if stuck, else retry with a hint); Reporter agent once. Under 30 watchman calls a night.
+- State per unit: `runs/<night>/<unit>/{checkpoint.json, journal/}`; ledger, heartbeat and report are committed.
 
 ## Where things are
 
-- This repo: `docs/`, `prompts/` (`build/01`-`04` and `porter.md`), `config/`, project config. **No `src/` yet.**
-- `../moonrust-targets/` (local git repo, no commits, no remote): `ts/ms` = `vercel/ms` @ `4ff48ce` with `rust/index-rs`, 1,193 cases, `port.rs` stubs (`diff` 0/1193). Its upstream `.git` is at `../.spike-ms-upstream.git`.
-- `scratch/` (git-ignored): diagnostics, Omega cookbook spike, fake model server.
+- This repo: `docs/`, `prompts/` (`build/01`-`05` and `porter.md`), `config/`, `.github/workflows/ci.yml`, `LICENSE` (MIT), project config. **No `src/` yet.**
+- `../moonrust-targets/`: local git repo with **no commits and no remote**. `ts/ms` = `vercel/ms` @ `4ff48ce` with `rust/index-rs`, 1,193 cases, `port.rs` stubs (`diff` 0/1193). Its upstream `.git` is at `../.spike-ms-upstream.git`.
+- `scratch/` (git-ignored): diagnostics, fake model servers, Sonar downloads.
+- Repo-local `git user.email` is the owner's GitHub noreply address.
 
 ## Done
 
-- Day 1: machine and docs checks, toolchain, `rust-anything selftest` (each language: 15 planted cheats caught, 0 uncaught, 1 known gap: extra printed output passes), `vercel/ms` recorded, Omega cookbook 39 and 52 pass. Owner committed and pushed this (`d792740`), including `scratch/`.
-- Day 2: moved `ms` to the targets repo; took `scratch/` out of the index and re-ignored it; added project config and pinned dependencies (no `@omega` scope); tested Omega journal and Tirion session behaviour after `kill -9`; wrote the design and prompts. **Not committed.**
-
-## Verified today (evidence in `docs/evidence/`)
-
-- Omega: in-flight step re-runs on resume. With `OMEGA_TOOL_JOURNAL_DIR`, a tool killed mid-call **fails** the resume unless annotated `idempotent`. `fileWorkflowToolJournal` is not exported.
-- Tirion: same `--session-id` resumes; a kill before the first reply saves nothing, so always send the full task; workspace is the git repo root; it loads `CLAUDE.md`; hiding web tools works.
+- Day 1: checks, toolchain, `rust-anything selftest` (each language: 15 planted cheats caught, 0 uncaught, 1 known gap: extra printed output passes), `vercel/ms` recorded, Omega recipes pass. Committed `d792740`.
+- Day 2, committed and pushed as `1854b21`: `ms` moved to the targets repo, `scratch/` untracked, config and pinned dependencies, design and build prompts.
+- Day 2 after review (**check `git status`; may be uncommitted**): licence, CI + Sonar workflow, Sonar-fix prompt, guard/env/state fixes, checks of Omega conditional edges, per-unit journals, `--prompt @file` and the Porter sandbox.
 
 ## Status and next step
 
-**Blocked on a model for Tirion.** Next action: run `prompts/build/01-spine.md` (command in `docs/tirion-log.md`), review, then 02, 03, 04, then the live run.
+**Blocked on a model for Tirion.** Next: `prompts/build/01-spine.md` (commands in `docs/tirion-log.md`), then a Sonar round, then 02, 03, 04 the same way, then the live `ms` run and a real `kill -9` during the Tirion step.
 
 Waiting on the owner:
 
-- A Gemini API key (promised), with the daily limits from the AI Studio rate-limit page. Alternative: `tirion auth status` shows `claude_code` (Claude Pro plan) usable; **not approved, do not use without a yes**.
-- A licence for the repo (the rules require one; MIT suggested) and the name to put on it.
-- SonarQube Cloud project (fill `sonar-project.properties`); what the event's quality gate is.
+- A model: a `GEMINI_API_KEY` in `.env`, or an explicit yes to `claude_code` for daytime build sessions (**not approved yet**). The Porter needs the Gemini key.
+- SonarQube Cloud: organization and project key for `sonar-project.properties`, `SONAR_TOKEN` as a GitHub secret, Automatic Analysis turned off. Ask on Discord what the event's quality gate is.
+- Permission to commit and push to `main` after each build session (Sonar only sees pushed code).
 - Plug the Mac in for night runs.
 
 Remind the owner to **start screen recording** before each build session.
+
+## Schedule (owner, 2026-12-19)
+
+- **Sat**: builds 01→04, Sonar round after each, live `ms` run, live kill and resume.
+- **Sun**: Sonar → Tirion loop on ports, colorsys, fuzz rounds filling the night to `nightBudgetSeconds` (CPU only, no padding), **6-hour qualifying run Sunday night**.
+- **Mon**: `difflib` + DidYouMean before/after (Fuse/SearchBox only if ahead), second 6-hour run.
+- **Tue**: video and re-measure; Tuesday night is the backup 6-hour slot.
+- **Wed**: README, feedback form, submit by ~20:00 IST.
+
+`string-similarity` and `python-slugify` are dropped.
 
 ## Verified facts that differ from the prompt
 
 - rust-anything 6.2.0 is unreleased; 6.1.0 is pinned.
 - Gemini free tier: official limits are only in the AI Studio dashboard. Third-party reports say ~20 requests/day (Flash), ~500 (Flash-Lite); unconfirmed. Free-tier content may be used by Google and read by reviewers.
 - Judging: Tirion + SonarQube 25, Omega 25, both together 20, "would a team leave this running" 20, video 10. Tie-break: the "together" score.
+- SonarQube Cloud analyses Rust. Clippy and coverage reports need CI-based analysis (`sonar.rust.clippyReport.reportPaths`, `sonar.rust.lcov.reportPaths`), with Automatic Analysis off.
 - Rules: public repo with open-source licence and README; README lists other AI tools used (include Claude Code) and Tirion is the main one; event's SonarQube gate passing on `main`, not weakened; ≥ 6 h unattended **untouched**; pull-the-plug resumes without redoing finished work (judges may run it for top finalists); video ≤ 3 min; feedback form.
 - Run the kill test separately from the qualifying 6-hour run.
 - Omega re-runs the in-flight step after a kill and warns without a durable tool journal: use `fileWorkflowToolJournal` and idempotent steps.
-- Tirion headless flags: `--prompt -` (stdin), `--result-file`, `--format jsonl`, `--max-model-requests`, `--timeout`, `--session-id` + `--resume-existing`, `--access manual|workspace|auto|full`, `--allow-tool`, `--deny-tool`. A fixed session ID per unit and attempt lets a killed port resume.
+- Tirion headless flags: `--prompt -` (stdin) or `--prompt @file`, `--format result-json`, `--max-model-requests`, `--timeout`, `--session-id` + `--resume-existing`, `--access manual|workspace|auto|full`, `--allow-tool`, `--deny-tool`. A fixed session ID per unit and attempt lets a killed port resume.
 - Tirion has web tools on by default: hide them for the Porter (`[tools] hide_from_agent = ["websearch","webfetch"]`).
 
 ## Plan essentials
+
+From the original prompt. Where this differs from `docs/ARCHITECTURE.md`, the architecture wins.
 
 **Targets** (TS/JS and Python only):
 
@@ -103,9 +111,7 @@ Remind the owner to **start screen recording** before each build session.
 | T1 | `vercel/ms` @ `4ff48ce` | per call 1.8× slower, batch parse 18× |
 | T2 | Fuse.js @ `edf2fb6`: single-string score (`BitapSearch` + field norm + `computeScoreSingle`) via a Tirion-written adapter; first check ranking equals `new Fuse(list).search(q)` | 32× all cores, 5.3× one core (batch) |
 | P1 | `colorsys` (CPython 3.13) | ~1.35× per call |
-| T3 | `string-similarity` (check MIT) | none |
 | P2 | `difflib` `get_close_matches` / `SequenceMatcher.ratio` | none |
-| P3 | `python-slugify` (stretch, check licence) | |
 
 Clean room: reuse target, commit, `inputs.jsonl`, method and published numbers; never the ports.
 
@@ -115,7 +121,7 @@ Clean room: reuse target, commit, `inputs.jsonl`, method and published numbers; 
 
 **Per unit**, every step checkpointed: bridge → record → port → verify → hunt → judge → bench → commit (marker `[mr:<unit>:<sha256(port.rs)>]`, skip if in git log) → upsert one PR per `night/<date>` → Sonar gate (issues back to Porter) → app proof → verdict. Parked after 3 turns with the reason.
 
-**Night** 23:30–06:00, clock-bound, no sleep padding: scout → port and prove → app proof 04:30 → re-measure 05:30 → report 05:45. Spare time: more candidates, longer fuzzing, size/thread sweeps, fair-vs-unfair benchmark, re-measure. Run under `caffeinate`.
+**Night** 23:30–06:00, clock-bound, no sleep padding: scout → port and prove → app proof 04:30 → re-measure 05:30 → report 05:45. Spare time: more candidates, longer fuzzing, size/thread sweeps, fair-vs-unfair benchmark, re-measure. Run under `caffeinate`. (Fuzzing fills the night; no padding.)
 
 **Verdicts**: SHIP (gate + Sonar + measured app speedup ≥ 1.2×), SHIP-BATCHED (per call not faster, batch ≥ 2×, call site can batch, owner OK), PORT-BIGGER-UNIT (gate passes but bridge crossing makes it slower), KEEP (predicted app gain < 1.1×), BLOCKED (not bridgeable or still failing). Predicted speedup = 1 / ((1 − p) + p/s).
 
@@ -128,8 +134,6 @@ Clean room: reuse target, commit, `inputs.jsonl`, method and published numbers; 
 **Repos**: this one (submission: `src/`, `bin/`, `runs/`, `reports/`, `test/`, `docs/`) and `moonrust-targets` (ported code, demo apps, `rust/audit.jsonl`, NOTICE and licences, gate + Sonar CI). Not created yet.
 
 **Experiments**: E1 can the crew cheat, E2 judge funnel, E3 pull the plug ×20, E4 our port vs reference, E5 predicted vs measured, E6 fair vs unfair, E7 reversibility, E8 cost per verified unit.
-
-**Schedule**: Sat 19 crew on T1 + P1 and a 1 h test night; Sun 20 Fuse, fuzz, bench, Sonar loop, kill script, report, first 6 h run; Mon 21 new targets, apps, second 6 h run; Tue 22 video; Wed 23 README, form, posts, submit.
 
 **README order**: hook + before/after GIF → idea → app results → viability map → three judges → can it cheat → pull the plug → reference vs ours → honesty → how it works → try it → built with Tirion → credits. **Video**: hook, Tirion builds crew, night run with a caught mismatch, live pull-the-plug, before/after, viability map, morning report.
 

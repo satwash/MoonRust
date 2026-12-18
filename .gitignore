@@ -1,6 +1,13 @@
 .env
+.DS_Store
 node_modules/
 target/
 .rust-anything/
 scratch/
 coverage/
+.porter-home/
+runs/*/*/journal/
+runs/*/*/checkpoint.json
+runs/*/*/porter.pid
+runs/*/*/baseline-*.json
+runs/*/shift.pid

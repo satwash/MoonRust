@@ -3,8 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "description": "Overnight Rust viability lab: an Omega spine runs rust-anything, Tirion writes the ports.",
+  "license": "MIT",
   "type": "module",
-  "engines": { "node": ">=22.18.0" },
+  "engines": {
+    "node": ">=22.18.0"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

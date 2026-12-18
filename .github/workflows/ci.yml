@@ -1,0 +1,39 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      HAS_SONAR: ${{ secrets.SONAR_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0 # SonarQube needs full history to find new code
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      # The first two conditions only matter until Tirion's first build lands.
+      - name: Typecheck
+        if: hashFiles('src/**/*.ts') != ''
+        run: npm run typecheck
+      - name: Test with coverage
+        if: hashFiles('test/**/*.test.ts') != ''
+        run: npm run coverage
+      - name: SonarQube Cloud not configured
+        if: env.HAS_SONAR != 'true'
+        run: echo "::warning::SONAR_TOKEN secret is not set, so no SonarQube scan ran"
+      - name: SonarQube Cloud scan
+        if: env.HAS_SONAR == 'true' && hashFiles('src/**/*.ts') != '' && hashFiles('test/**/*.test.ts') != ''
+        uses: SonarSource/sonarqube-scan-action@v9
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

@@ -1,22 +1,38 @@
 # Architecture: deterministic spine, watchman agents
 
-The design contract for the thin slice on `vercel/ms`. The build prompts in `prompts/build/` refer to it.
+The design contract. The build prompts in `prompts/build/` refer to it. The first slice is `vercel/ms`.
 
 ```text
 watchdog (rules, no model): supervises the shift process
-  └─ shift (Omega workflow, checkpointed, journaled)
-       ledger → port-1 → verify-1 → port-2 → verify-2 → port-3 → verify-3 → bench → report
-                  │ Tirion CLI subagent: the only model doing real work
-       Shift Lead agentStep: only on events     Reporter agentStep: once, at the end
+  └─ shift: for each unit in moonrust.config.json, one checkpointed, journaled Omega workflow
+
+       start → fetch → port-1 → verify-1 → port-2 → verify-2 ─┬──────────────→ port-3 → verify-3 → bench → record
+                       │                                      └→ shift-lead ─┘
+                       │                                        (only if verify-1 and verify-2 both failed)
+                       └ Tirion CLI subagent: the only model doing real work
+
+  then, once per night: report (Reporter agentStep, only call)
 ```
 
 ## Rules
 
-- Every rust-anything, git, `gh` and SonarQube call is a plain `toolStep`. No model calls in them.
+- Every rust-anything, cargo, git, `gh` and SonarQube call is a plain `toolStep`. No model calls in them.
 - Omega owns the loop. Do not use `rust-anything go`.
-- One step per superstep (a strictly linear graph). Attempts are unrolled; a later `port-n` does nothing when an earlier verify passed.
-- `verify-n` = `rust-anything build`, then `diff --json`, then `gate --json` only if the diff is clean. A failure is evidence for the next attempt. After 3 attempts the unit is **parked** with the reason. (Gate failures share the 3-attempt budget.)
+- One step per superstep. Attempts are unrolled; a `port-n` does nothing when the unit already passed or was parked.
+- `fetch` = `cargo fetch` for the crate, so later builds need no network.
+- `verify-n` = `rust-anything build`, then `diff --json`, then `gate --json` only if the diff is clean. After 3 attempts the unit is **parked** with the reason. Gate failures share that budget.
 - Under 30 watchman model calls per night, enforced by a counter in the ledger.
+
+## Shift Lead
+
+A conditional `agentStep` between `verify-2` and `port-3`. It compares the two attempts' diff groups (or failing gate checks):
+
+- **Stuck** (the same groups): park now.
+- **Converging**: retry, with a short hint that goes into the `port-3` task.
+
+Its decision and reasoning are written to the ledger. With no model available, retry.
+
+The condition is an edge: `verify-2 → shift-lead` with `{ path: "output.content.failedTwice", equals: true }`, `verify-2 → port-3` with `kind: "fallback"`, and `shift-lead → port-3`. A condition path starts at `output`.
 
 ## Verified behaviour the code must follow
 
@@ -25,49 +41,69 @@ Evidence: `docs/evidence/`.
 **Omega (`@future-agi/omega-core` 1.5.0, Node 24)**
 
 - Imports: `AgentWorkflowRunner` from `./workflow`; `defineWorkflow`, `toolStep`, `tool`, `agentStep` from `./framework`; `CommandSubagentRunner` from `./subagents`.
+- Conditional and fallback edges work as above. A tool step's output is `{ ok, content, ... }`.
 - The step in flight at a crash runs again after `resume`.
-- The durable tool journal is enabled with the env var `OMEGA_TOOL_JOURNAL_DIR`. `fileWorkflowToolJournal` appears in the types but is **not exported**.
-- With the journal on, a tool killed mid-call makes `resume` **fail** ("external effect is indeterminate") unless the tool has `annotations: { idempotent: true }`. So: annotate every tool, and make every tool really idempotent.
-- With the journal on, a tool that finished before the checkpoint was saved is replayed, not called again.
+- The durable tool journal is enabled with `OMEGA_TOOL_JOURNAL_DIR`. Setting a new value before each unit's run gives each unit its own journal. `fileWorkflowToolJournal` is in the types but **not exported**.
+- With the journal on, a tool killed mid-call makes `resume` **fail** unless it has `annotations: { idempotent: true }`. Annotate every tool, and make every tool really idempotent.
+- With the journal on, a tool that finished before its checkpoint was saved is replayed, not called again.
 - Save the checkpoint on `workflow.checkpointed` with write-to-temp + rename; resume with `{ checkpoint, runId: saved.runId }`.
 
 **Tirion 0.5.0**
 
-- Headless: task on stdin with `--prompt -`, `--session-id <id> --resume-existing`, `--format result-json`, `--timeout`, `--max-model-requests`.
-- The same id maps to the same session. No process or lock is left after `kill -9` of Tirion.
-- Killed before the first model reply: nothing is saved. Killed after a tool call: the prompt, call, result and file edits are kept. So **always send the full task**, and tell Tirion the files may be partly written.
-- `[tools] hide_from_agent = ["websearch", "webfetch"]` removes the web tools. Headless runs also refuse network without `--allow-network`.
-- The workspace is the **git repo root**, not the current folder, and Tirion loads that repo's `CLAUDE.md`.
+- The Porter runs `tirion --prompt - --session-id <id> --resume-existing --format result-json --timeout <s> --max-model-requests <n>`, task on stdin. Output is one JSON object (`outcome`, `session_id`, `final_text`, `usage`). Not `jsonl`.
+- Build sessions use `--prompt @prompts/build/<file>.md` (path relative to the workspace).
+- The same session id resumes the same session. No process or lock is left after `kill -9` of Tirion.
+- Killed before the first model reply: nothing is saved. Killed after a tool call: the prompt, call, result and file edits are kept. So **always send the full task**.
+- `[tools] hide_from_agent = ["websearch", "webfetch"]` removes the web tools.
+- The workspace is the **git repo root**, and Tirion loads that repo's `CLAUDE.md`.
+- Its sandbox blocks network but allows writing to `CARGO_HOME`, so `rust-anything build` and `diff` work inside it after `fetch`.
 
 ## Step contract
 
 | Step | Effect | Idempotent because |
 | --- | --- | --- |
-| `ledger` | open `runs/<date>/`, record unit start | keyed append: same `(night, unit, step, attempt)` is written once |
-| `port-n` | run Tirion on `port.rs` | skips if the unit passed; kills its own leftover Tirion first; same session id |
-| `verify-n` | build, diff, gate | read-only apart from rust-anything's own evidence files |
-| `bench` | `bench --json` | overwrites its own result |
+| `start` | open the unit's state | keyed ledger append |
+| `fetch` | `cargo fetch` | only fills the cargo cache |
+| `port-n` | snapshot, run Tirion, run the guard | skips if passed or parked; stops its own leftover Tirion first; snapshot written only if absent; same session id |
+| `verify-n` | build, diff, gate | read-only apart from build outputs and rust-anything's evidence |
+| `shift-lead` | one model call | decision recorded once per unit; a recorded decision is reused |
+| `bench` | `bench --json`, only for a passing unit | overwrites its own result |
+| `record` | final verdict line | keyed ledger append |
 | `report` | write `MORNING_REPORT.md` | rewritten from the ledger |
 
-Session id: `porter-<night date>-<unit>-a<n>`. The date keeps a new night from resuming an old session.
+## Night, state and resume
 
-**Orphan rule:** `kill -9` of the shift can leave Tirion running. `port-n` records the child's PID in `runs/<date>/porter.pid`; before starting it kills that PID if its command line carries this session id. Only then may it start.
-
-## Files
-
-- `runs/<date>/ledger.jsonl`: `{ts, night, unit, step, attempt, status, data}`, one line per finished step.
-- `runs/<date>/heartbeat.jsonl`: every 5 minutes, `{ts, pid, step, elapsedSeconds}`.
-- `runs/<date>/checkpoint.json`, `runs/<date>/journal/`, `runs/<date>/MORNING_REPORT.md`.
+- **Night id**: the start date, `YYYY-MM-DD`, with `-2`, `-3` for further runs that day. A restart resumes the newest night that has no finished marker, even after midnight.
+- **Session id**: `porter-<night id>-<unit>-a<n>`.
+- `runs/<night>/ledger.jsonl`: `{ts, night, unit, step, attempt, status, data}`, one line per finished step. A repeated `(night, unit, step, attempt)` is not appended.
+- `runs/<night>/heartbeat.jsonl`: every 5 minutes, `{ts, pid, unit, step, elapsedSeconds}`.
+- `runs/<night>/<unit>/{checkpoint.json, journal/}`; the report's are under `runs/<night>/_report/`. Not committed. The ledger, heartbeat and report are.
+- The repo is public: everything written under `runs/` uses relative paths, with the home folder replaced by `~`.
 - `STOP` in the repo root: finish the current step, then stop cleanly.
+
+## Orphans
+
+`kill -9` of a parent can leave its child running. Before starting one:
+
+- the watchdog stops the shift recorded in `runs/<night>/shift.pid`, and that shift's Porter;
+- `port-n` stops the Porter recorded in `runs/<night>/<unit>/porter.pid`.
+
+Kill a recorded PID only if its command line carries this night id or session id.
 
 ## Guards (deterministic)
 
 - rust-anything commands and flags come from the allow and forbid lists in `moonrust.config.json`.
-- After each `port-n`, only `rust/<crate>/src/port.rs`, `src/port/**` and `Cargo.toml` may have changed. Recordings and originals are hashed before and checked after. A violation parks the unit.
-- The Porter runs with `inheritEnv: false` and only the env vars it needs, with its own `TIRION_HOME` built from `config/porter-tirion-settings.toml`.
+- The Porter may change only `src/port.rs`, `src/port/**`, `Cargo.lock`, and the `[dependencies]` table of `Cargo.toml`. Build outputs (`target/`, `*.node`, `.rust-anything/`) and `rust/audit.jsonl` (`gate` appends to it) are ignored. Every other file in the unit's repo (skip `node_modules/`) is compared with a snapshot taken before `port-n` first starts Tirion (`runs/<night>/<unit>/baseline-<n>.json`). A rerun after a kill reuses that snapshot, so an edit made before the kill is still caught.
+- `allow(` or `#[expect(` anywhere in `port.rs` or `src/port/**` is a violation. (The generated bindings contain `allow(` and are not checked.)
+- A violation parks the unit.
+- The Porter runs with `inheritEnv: false` and exactly `HOME`, `PATH`, `TIRION_HOME`, `GEMINI_API_KEY`, `CARGO_HOME`, `RUSTUP_HOME`. `TIRION_HOME` is `.porter-home/`, with settings copied from `config/porter-tirion-settings.toml`.
 
 ## Watchmen
 
-- **Watchdog** (no model): starts the shift, restarts it after a crash (at most 3 times), writes the heartbeat, stops a step over `stuckStepSeconds`, enforces the night budget and the `STOP` file.
-- **Shift Lead** (`agentStep`): only when a unit has failed twice or on an anomaly. Returns `retry`, `park` or `stop` with its reasoning, which is logged. If no model is available, the default is `retry` within the attempt limit, then `park`.
+- **Watchdog** (no model): starts the shift, restarts it after a crash (at most 3 times), writes the heartbeat, stops a step over `stuckStepSeconds`, enforces the night budget and `STOP`.
+- **Shift Lead**: above.
 - **Reporter** (`agentStep`): once, no tools, reads the ledger. Code renders every number; the Reporter writes a short summary. A number in its text that is not in the ledger rejects the summary. The report renders without it.
+
+## Later (Sunday)
+
+The Sonar → Tirion fix loop on ports, colorsys, and fuzz rounds that fill the night until `nightBudgetSeconds` (CPU only, real fuzzing, no padding).

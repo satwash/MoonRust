@@ -1,0 +1,5 @@
+# omega-core 1.5.0, node v24.24.0, 2026-12-19 00:46 IST
+condition true : status=succeeded tools run=[check,lead,port]
+condition false: status=succeeded tools run=[check,port]
+unit u1: tools run=[check,port] own journal files=1
+unit u2: tools run=[check,port] own journal files=1
