@@ -27,8 +27,8 @@ function fixture() {
   const home = preparePorterHome({ root, porter, targetsDir, crateDir, rustAnything: "/opt/rust-anything" });
   const { hooks } = JSON.parse(readIfExists(home.hooksFile) ?? "{}");
   const [{ matcher, hooks: [{ command }] }] = hooks.PreToolUse;
-  const raw = (input: string, line = command as string) =>
-    spawnSync("/bin/sh", ["-c", line], { input, encoding: "utf8", cwd: root });
+  const raw = (input: string) =>
+    spawnSync("/bin/sh", ["-c", command as string], { input, encoding: "utf8", cwd: root });
   const call = (tool: string, input: unknown, cwd: string = targetsDir) =>
     raw(JSON.stringify({ hook_event_name: "PreToolUse", tool_name: tool, tool_input: input, cwd }));
   const inCrate = (path: string) => join(crateDir, path);
@@ -131,14 +131,15 @@ describe("Porter hook", { timeout: 60_000 }, () => {
     expect(fixture().raw(input).status).toBe(2);
   });
 
-  it("exits 2 without its settings argument, and on a crash", () => {
+  it("exits 2 without its settings file, and on a crash", () => {
     const made = fixture();
     const payload = JSON.stringify({ tool_name: "Bash", tool_input: { command: "ls" }, cwd: made.targetsDir });
-    const withoutSettings = `${made.command.slice(0, made.command.indexOf(".mts'") + 5)} || exit 2`;
     const settings = join(made.home.homeDir, "porter-hook.json");
     const script = join(made.home.homeDir, "porter-hook.mts");
-    expect(spawnSync(process.execPath, [script], { input: payload }).status).toBe(2);
-    expect(made.raw(payload, withoutSettings).status).toBe(2);
+    const saved = readIfExists(settings) ?? "";
+    rmSync(settings);
+    expect(made.raw(payload).status).toBe(2);
+    writeFileSync(settings, saved);
 
     // The log cannot be written: nothing is allowed unlogged.
     mkdirSync(made.home.hookLog);

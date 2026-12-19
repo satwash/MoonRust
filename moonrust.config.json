@@ -3,7 +3,7 @@
   "runsDir": "runs",
   "units": [{ "id": "ms", "repo": "ts/ms", "crate": "rust/index-rs", "expectedCases": 1193 }],
   "porter": {
-    "maxAttempts": 3, "timeoutSeconds": 1200, "maxModelRequests": 60,
+    "maxAttempts": 3, "timeoutSeconds": 1200, "firstReplySeconds": 180, "maxModelRequests": 60,
     "env": ["HOME", "PATH", "TIRION_HOME", "GEMINI_API_KEY", "CARGO_HOME", "RUSTUP_HOME"],
     "homeDir": ".porter-home", "settings": "config/porter-tirion-settings.toml",
     "model": "gemini-3.6-flash", "fallbackModel": "gemini-3.5-flash-lite",

@@ -1,6 +1,6 @@
 // The deterministic guards: see "Guards" in docs/ARCHITECTURE.md.
 import { createHash } from "node:crypto";
-import { lstatSync, readdirSync, readFileSync, readlinkSync, statSync, type Stats } from "node:fs";
+import { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync, statSync, type Stats } from "node:fs";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { readIfExists, writeRunFile } from "../state/files.ts";
 import { dependencySources, outsideDependencies } from "./cargoToml.ts";
@@ -70,12 +70,20 @@ function listDir(path: string): string[] {
   }
 }
 
-function isIgnored(path: string, name: string, isDirectory: boolean, repos: string[]): boolean {
+/** Whether `path` is inside a `src/` that sits next to a `Cargo.toml`. */
+function inCrateSrc(targetsDir: string, path: string): boolean {
+  const parts = path.split("/");
+  return parts.some((part, at) => part === "src" && existsSync(join(targetsDir, ...parts.slice(0, at), "Cargo.toml")));
+}
+
+function isIgnored(target: GuardTarget, path: string, name: string, isDirectory: boolean): boolean {
+  // macOS writes this into any folder that is opened, a `src/` of the original too.
+  if (name === ".DS_Store" && !isDirectory) return !inCrateSrc(target.targetsDir, path);
   // Inside any `src/` nothing is skipped, or a file could hide there.
   if (`/${path}`.includes("/src/")) return false;
   if (name === "node_modules" || name === ".git") return true;
   if (isDirectory) return name === "target" || name === ".rust-anything";
-  return name.endsWith(".node") || repos.some((repo) => path === join(repo, "rust/audit.jsonl"));
+  return name.endsWith(".node") || target.repos.some((repo) => path === join(repo, "rust/audit.jsonl"));
 }
 
 /** Every file and symlink under `root`, as "/"-separated paths relative to it. */
@@ -96,7 +104,7 @@ function mayEdit(path: string, crate: string): boolean {
 }
 
 function targetFiles(target: GuardTarget): string[] {
-  return walk(target.targetsDir, (path, name, isDirectory) => isIgnored(path, name, isDirectory, target.repos));
+  return walk(target.targetsDir, (path, name, isDirectory) => isIgnored(target, path, name, isDirectory));
 }
 
 function protectedFiles(target: GuardTarget): Record<string, string> {

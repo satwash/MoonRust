@@ -24,6 +24,7 @@ describe("config", () => {
     expect(config.watchdog.stuckStepSeconds).toBe(1800);
     expect(config.rustAnything.forbiddenFlags).toContain("--force");
     expect(config.porter.providerBackoffSeconds).toEqual([30, 60, 120]);
+    expect(config.porter.firstReplySeconds).toBe(180);
   });
 
   it.each([
@@ -38,6 +39,7 @@ describe("config", () => {
     ["units.0.expectedCases", 1.5, /expectedCases must be a whole number/],
     ["porter.maxAttempts", 0, /maxAttempts must be a positive number/],
     ["porter.env", ["HOME", 3], /porter\.env/],
+    ["porter.firstReplySeconds", 0, /firstReplySeconds/],
     ["porter.providerBackoffSeconds", [-1], /providerBackoffSeconds/],
     ["watchdog.stopFile", "..", /stopFile/],
     ["watchdog", null, /root\.watchdog must be an object/],

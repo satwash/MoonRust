@@ -12,6 +12,8 @@ export interface Unit {
 export interface PorterConfig {
   maxAttempts: number;
   timeoutSeconds: number;
+  /** A Tirion that has called no tool by then is stopped: the model never answered. */
+  firstReplySeconds: number;
   maxModelRequests: number;
   env: string[];
   homeDir: string;
@@ -129,6 +131,7 @@ function parsePorter(porter: Fields): PorterConfig {
   return {
     maxAttempts: porter.integer("maxAttempts"),
     timeoutSeconds: porter.positive("timeoutSeconds"),
+    firstReplySeconds: porter.positive("firstReplySeconds"),
     maxModelRequests: porter.integer("maxModelRequests"),
     env: porter.texts("env"),
     homeDir: porter.inside("homeDir"),

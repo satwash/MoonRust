@@ -1,6 +1,6 @@
 // The Porter's PreToolUse hook: see "Porter hook" in docs/ARCHITECTURE.md. The boundary for its tools.
 // Copied to .porter-home/ before each run, so it imports nothing but Node. Usage:
-//   node porter-hook.mts <settings.json>   (hook payload on stdin)
+//   node porter-hook.mts   (hook payload on stdin, settings in porter-hook.json next to the script)
 // Exit 0 allows the call. Exit 2 refuses it; Tirion ignores every other code, so refusing is the default.
 import { appendFileSync, lstatSync, readFileSync, realpathSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
@@ -131,9 +131,8 @@ function judge(payload: unknown, settings: Settings): string | undefined {
   }
 }
 
-function main(settingsFile: string | undefined): void {
-  if (settingsFile === undefined) refuse("no settings file given");
-  const settings = JSON.parse(readFileSync(settingsFile, "utf8")) as Settings;
+function main(): void {
+  const settings = JSON.parse(readFileSync(join(import.meta.dirname, "porter-hook.json"), "utf8")) as Settings;
   const payload: unknown = JSON.parse(readFileSync(0, "utf8"));
   const reason = judge(payload, settings);
   const call = isObject(payload) ? payload : {};
@@ -145,7 +144,7 @@ function main(settingsFile: string | undefined): void {
 }
 
 try {
-  main(process.argv[2]);
+  main();
 } catch (error) {
   console.error(`moonrust porter hook: ${error instanceof Error ? error.message : String(error)}`);
 }

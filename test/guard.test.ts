@@ -94,6 +94,26 @@ describe("what the Porter may change", () => {
     expect(checkChanges(before, target).map((violation) => violation.path)).toEqual([path]);
   });
 
+  it("ignores .DS_Store outside a crate's src/", () => {
+    const { target, cargoHome, targetsDir } = fixture();
+    const before = takeSnapshot(target, cargoHome);
+    // `ts/ms/src` belongs to the original, not to a crate.
+    for (const folder of ["", "ts/", `${repo}/`, `${repo}/src/`, `${crate}/`]) put(targetsDir, `${folder}.DS_Store`, "x");
+    expect(checkChanges(before, target)).toEqual([]);
+  });
+
+  it.each([
+    `${crate}/src/.DS_Store`,
+    `${crate}/src/deep/.DS_Store`,
+    "py/colorsys/rust/colorsys-rs/src/.DS_Store",
+  ])("catches %s, inside a crate's src/", (path) => {
+    const { target, cargoHome, targetsDir } = fixture();
+    put(targetsDir, "py/colorsys/rust/colorsys-rs/Cargo.toml", manifest);
+    const before = takeSnapshot(target, cargoHome);
+    put(targetsDir, path, "x");
+    expect(checkChanges(before, target)).toEqual([{ path, reason: "created" }]);
+  });
+
   it("catches a deleted file and a Cargo.toml changed outside [dependencies]", () => {
     const { target, cargoHome, inCrate, repoDir } = fixture();
     const before = takeSnapshot(target, cargoHome);

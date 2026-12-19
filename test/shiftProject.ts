@@ -20,6 +20,7 @@ export interface FakeCall {
   result?: Record<string, unknown> | null;
   exit?: number;
   hang?: boolean;
+  delaySeconds?: number;
   killShift?: boolean;
 }
 

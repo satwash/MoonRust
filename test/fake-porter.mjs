@@ -9,7 +9,7 @@
 // have `write` (path to content; relative to the targets repo, or starting with $CARGO_HOME),
 // `shell` (a command run in the targets repo), `hook` (tool payloads for the --hooks-config hook),
 // `stderr` (lines), `result` (merged into the result JSON; null prints none), `exit`, `hang`,
-// `killShift`. Each call is logged to $TIRION_HOME/fake-calls.jsonl.
+// `delaySeconds` (waits after `stderr`, before the result), `killShift`. Each call is logged to $TIRION_HOME/fake-calls.jsonl.
 import { execFileSync, spawnSync } from "node:child_process";
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -58,6 +58,7 @@ if (call.killShift) {
 if (call.hang) {
   setInterval(() => {}, 1000);
 } else {
+  await new Promise((done) => setTimeout(done, (call.delaySeconds ?? 0) * 1000));
   if (call.result !== null) {
     const result = {
       schema_version: 1,

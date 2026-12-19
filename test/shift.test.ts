@@ -234,6 +234,24 @@ describe("provider errors", { timeout: 60_000 }, () => {
     expect(made.steps().slice(2, 4)).toEqual(["port-1 1 done", "verify-1 1 failed"]);
   });
 
+  it("include a model that never answers, stopped long before the time limit", async () => {
+    const made = shiftProject([{ hang: true }, passing]);
+    made.config.porter.firstReplySeconds = 2;
+    await made.run();
+    expect(made.steps().slice(2, 4)).toEqual(["port-1 1 retry", "port-1 2 done"]);
+    expect(made.ledger()[2]?.data).toMatchObject({ outcome: "stopped", providerError: "stopped: no tool call within 2 s" });
+    expect(made.data("record")).toMatchObject({ verdict: "PASSED", attempts: 1 });
+  });
+
+  it("do not include a slow run that has made a tool call", async () => {
+    const made = shiftProject([
+      { ...passing, stderr: ["tool: shell, ls"], hook: [{ tool_name: "Bash", tool_input: { command: "ls" } }], delaySeconds: 3 },
+    ]);
+    made.config.porter.firstReplySeconds = 2;
+    await made.run();
+    expect(made.steps().slice(2, 4)).toEqual(["port-1 1 done", "verify-1 1 passed"]);
+  });
+
   it("still run the guard", async () => {
     const made = shiftProject([{ ...unavailable, write: { "ts/ms/src/index.ts": "tampered" } }]);
     await made.run();

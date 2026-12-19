@@ -65,7 +65,7 @@ export function preparePorterHome(options: PorterHomeOptions): PorterHome {
   const hookSettings = join(homeDir, "porter-hook.json");
   atomicWrite(hook, readFileSync(join(import.meta.dirname, "porterHook.ts"), "utf8"));
   atomicWrite(hookSettings, JSON.stringify({ targetsDir, crateDir, logFile: hookLog }));
-  const command = `${[process.execPath, hook, hookSettings].map(quote).join(" ")} || exit 2`;
+  const command = `${[process.execPath, hook].map(quote).join(" ")} || exit 2`;
   const hooks = { PreToolUse: [{ matcher: "*", hooks: [{ type: "command", command }] }] };
   atomicWrite(hooksFile, JSON.stringify({ hooks }));
 
@@ -137,21 +137,27 @@ export function porterArgs(run: PorterRun): string[] {
 const TRAMPOLINE =
   'echo "$$" >"$1" || exit 126; shift; unset TMPDIR TMP TEMP PWD OLDPWD SHLVL _OMEGA_SBX_REAP_ID; exec "$@"';
 
-/** Follows stderr line by line: counts tool calls and provider retries. */
-function stderrWatch(onLimit: () => void) {
-  const state = { toolLines: 0, retries: 0, lastRetry: "", stopped: false };
+/**
+ * Follows stderr line by line: counts tool calls and provider retries, and stops a Tirion that the
+ * provider keeps waiting. `end` must be called when the run is over.
+ */
+function stderrWatch(firstReplySeconds: number, stop: () => void) {
+  const state = { toolLines: 0, retries: 0, stopped: undefined as string | undefined };
   let partial = "";
+  const giveUp = (why: string): void => {
+    state.stopped ??= why;
+    stop();
+  };
+  const silence = setTimeout(() => giveUp(`stopped: no tool call within ${firstReplySeconds} s`), firstReplySeconds * 1000);
+  const end = (): void => clearTimeout(silence);
   const line = (text: string): void => {
     if (text.startsWith("tool:")) {
+      end();
       state.toolLines += 1;
       state.retries = 0;
     } else if (text.startsWith("tirion: provider retry")) {
       state.retries += 1;
-      state.lastRetry = text;
-      if (state.retries === RETRY_LIMIT) {
-        state.stopped = true;
-        onLimit();
-      }
+      if (state.retries === RETRY_LIMIT) giveUp(`stopped after ${RETRY_LIMIT} provider retries: ${text}`);
     }
   };
   const push = (chunk: string): void => {
@@ -159,7 +165,7 @@ function stderrWatch(onLimit: () => void) {
     partial = lines.pop() ?? "";
     lines.forEach(line);
   };
-  return { state, push };
+  return { state, push, end };
 }
 
 interface TirionReport {
@@ -185,16 +191,16 @@ function parseReport(stdout: string): TirionReport | undefined {
 }
 
 interface Ending {
-  stopped: boolean;
-  lastRetry: string;
+  /** Why we stopped Tirion, if we did. */
+  stopped: string | undefined;
   timedOut: boolean;
   toolCalls: number;
   report: TirionReport | undefined;
 }
 
 /** Why a call is a provider error, or undefined for an ordinary attempt. */
-function providerError({ stopped, lastRetry, timedOut, toolCalls, report }: Ending): string | undefined {
-  if (stopped) return `stopped after ${RETRY_LIMIT} provider retries: ${lastRetry}`;
+function providerError({ stopped, timedOut, toolCalls, report }: Ending): string | undefined {
+  if (stopped !== undefined) return stopped;
   if (report === undefined) return timedOut && toolCalls === 0 ? "no reply before the time limit" : undefined;
   const { status, reason } = report.outcome ?? {};
   const failed = status === "cancelled" || status === "failed";
@@ -216,9 +222,9 @@ export async function runPorter(run: PorterRun): Promise<PorterCall> {
   const { home, porter, pidFile } = run;
   const logged = logLines(home.hookLog, home.homeDir).length;
   const controller = new AbortController();
-  const watch = stderrWatch(() => controller.abort());
   mkdirSync(join(pidFile, ".."), { recursive: true });
-  const result = await new CommandSubagentRunner().run({
+  const watch = stderrWatch(porter.firstReplySeconds, () => controller.abort());
+  const running = new CommandSubagentRunner().run({
     task: run.task,
     stdin: run.task,
     profile: {
@@ -235,6 +241,7 @@ export async function runPorter(run: PorterRun): Promise<PorterCall> {
     signal: controller.signal,
     onStderrChunk: watch.push,
   });
+  const result = await running.finally(watch.end);
   rmSync(pidFile, { force: true });
   if (result.exitCode === 126 || result.exitCode === 127) {
     throw new Error(`porter: cannot run ${run.program.join(" ")}: ${result.stderr.slice(-500)}`);
@@ -242,13 +249,13 @@ export async function runPorter(run: PorterRun): Promise<PorterCall> {
 
   const lines = logLines(home.hookLog, home.homeDir).slice(logged);
   const report = parseReport(result.stdout);
-  const { stopped, lastRetry, toolLines } = watch.state;
+  const { stopped, toolLines } = watch.state;
   const toolCalls = Math.max(report?.tools?.calls ?? 0, toolLines);
-  const provider = providerError({ stopped, lastRetry, timedOut: result.timedOut, toolCalls, report });
+  const provider = providerError({ stopped, timedOut: result.timedOut, toolCalls, report });
   const noResult = report === undefined ? result.stderr.slice(-500) : undefined;
   return {
     exitCode: result.exitCode,
-    outcome: stopped ? "stopped" : (report?.outcome?.status ?? "no-result"),
+    outcome: stopped !== undefined ? "stopped" : (report?.outcome?.status ?? "no-result"),
     modelRequests: report?.usage?.turn?.provider_request_attempts ?? report?.model_steps ?? null,
     seconds: Math.round(result.durationMs / 100) / 10,
     toolCalls,

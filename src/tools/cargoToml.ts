@@ -76,6 +76,9 @@ function unquote(key: string): string {
 
 const keyPath = (text: string): string[] => splitTopLevel(text, ".").map(unquote);
 
+// A fixed locale: a snapshot is compared with what a later process computes.
+const byText = (a: string, b: string): number => a.localeCompare(b, "en");
+
 interface Assignment {
   path: string[];
   value: string;
@@ -100,7 +103,8 @@ export function dependencySources(source: string): string[] {
   let table: string[] = [];
   for (const statement of tomlStatements(source)) {
     if (statement.startsWith("[")) {
-      table = keyPath(statement.replace(/^\[+/, "").replace(/\]+$/, "").trim());
+      const brackets = statement.startsWith("[[") ? 2 : 1;
+      table = keyPath(statement.slice(brackets, -brackets).trim());
       continue;
     }
     for (const { path, value } of assignments(statement, table)) {
@@ -111,8 +115,8 @@ export function dependencySources(source: string): string[] {
   }
   return [...settings]
     .filter(([, fields]) => fields.some((field) => SOURCE_KEYS.has(field.path[0] ?? "")))
-    .map(([name, fields]) => JSON.stringify([name, fields.map((field) => JSON.stringify(field)).sort()]))
-    .sort();
+    .map(([name, fields]) => JSON.stringify([name, fields.map((field) => JSON.stringify(field)).sort(byText)]))
+    .sort(byText);
 }
 
 /** Everything in a Cargo.toml that the Porter may not change. */
