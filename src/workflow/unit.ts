@@ -1,16 +1,18 @@
-// One unit as an Omega workflow, checkpointed and journaled: see the graph in docs/ARCHITECTURE.md.
-// The Shift Lead is not here yet, so `verify-2` leads straight to `port-3`.
+// Runs one unit's workflow, checkpointed and journaled.
 import { join } from "node:path";
 import { OmegaRuntime, ProviderRegistry, ToolRegistry } from "@future-agi/omega-core";
-import { defineWorkflow, inputStep, tool, toolStep } from "@future-agi/omega-core/framework";
+import { tool } from "@future-agi/omega-core/framework";
 import { AgentWorkflowRunner, type AgentWorkflowRunOutput } from "@future-agi/omega-core/workflow";
+import { shiftLeadAgent, shiftLeadModel } from "../agents/shiftLead.ts";
 import { atomicWrite, readIfExists, secretValues } from "../state/files.ts";
 import { appendOmegaEvent, type ResumePoint } from "../tools/omegaLog.ts";
-import type { UnitContext } from "./context.ts";
+import { note, unitLines, type UnitContext } from "./context.ts";
+import { stepIds, unitDefinition } from "./graph.ts";
 import { portStep } from "./port.ts";
 import { benchStep, fetchStep, recordStep, startStep, verifyStep } from "./steps.ts";
 
-type Run = (context: UnitContext, attempt: number) => void | Promise<void>;
+/** What a step returns is added to its output, where an edge or the Shift Lead reads it. */
+type Run = (context: UnitContext, attempt: number) => unknown;
 
 const STEPS: Record<string, Run> = {
   start: startStep,
@@ -20,11 +22,6 @@ const STEPS: Record<string, Run> = {
   bench: benchStep,
   record: recordStep,
 };
-
-function stepIds(maxAttempts: number): string[] {
-  const attempts = Array.from({ length: maxAttempts }, (_, index) => [`port-${index + 1}`, `verify-${index + 1}`]);
-  return ["start", "fetch", ...attempts.flat(), "bench", "record"];
-}
 
 export function unitWorkflow(context: UnitContext) {
   const tools = new ToolRegistry();
@@ -38,18 +35,13 @@ export function unitWorkflow(context: UnitContext) {
         annotations: { idempotent: true },
         execute: async (input) => {
           const attempt = Number((input as { attempt?: number }).attempt ?? 1);
-          await run(context, attempt);
-          return { attempt };
+          const result = (await run(context, attempt)) as object | undefined;
+          return { attempt, ...result };
         },
       }),
     );
   }
-  const steps = stepIds(context.config.porter.maxAttempts).map((id) => {
-    const [name = id, attempt = "1"] = id.split("-");
-    return toolStep(id, name, { arguments: { attempt: Number(attempt) } });
-  });
-  const workflow = defineWorkflow({ id: "moonrust-unit", name: "moonrust-unit", steps: [inputStep(), ...steps] }).workflow;
-  return { workflow, tools };
+  return { workflow: unitDefinition(context.config.porter.maxAttempts), tools };
 }
 
 interface Saved {
@@ -75,9 +67,19 @@ export async function runUnit(context: UnitContext, stopRequested: () => boolean
     skippedNodeIds: saved.checkpoint.completedNodeIds.filter((id) => stepIds(context.config.porter.maxAttempts).includes(id)),
   };
   const secrets = secretValues(context.env);
+  if (resume) {
+    // The restart table of the morning report is made from these lines.
+    const earlier = unitLines(context).filter((entry) => entry.step === "resume").length;
+    const data = { resumedAt: resume.resumedAt, reused: resume.skippedNodeIds };
+    note(context, { step: "resume", try: earlier + 1, status: "resumed", data });
+  }
+  const { runsDir, night, config, live } = context;
+  const watchmen = { runsDir, night, cap: config.watchmen.maxModelCallsPerNight, live, secrets };
+  const providers = new ProviderRegistry();
+  providers.register(shiftLeadModel(watchmen, context.unit.id));
   const runner = new AgentWorkflowRunner({
-    runtime: new OmegaRuntime({ tools, providers: new ProviderRegistry() }),
-    agents: [],
+    runtime: new OmegaRuntime({ tools, providers }),
+    agents: [shiftLeadAgent],
     onEvent: (event) => {
       const checkpointed = event.kind === "workflow.checkpointed";
       // Not redacted: it is resumed from, and it is not committed. Saved before the event is logged.

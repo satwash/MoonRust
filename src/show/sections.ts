@@ -2,7 +2,11 @@
 // `ps`), and a value that is not there is shown as MISSING.
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { REPORTER_STEP, type Summary } from "../agents/reporter.ts";
+import { SHIFT_LEAD_STEP, type Decision } from "../agents/shiftLead.ts";
+import { CALL_STATUS } from "../agents/watchman.ts";
 import type { Config } from "../config.ts";
+import { unitIds } from "../report/facts.ts";
 import { readIfExists, readJsonl } from "../state/files.ts";
 import { ledgerPath, readLedger, type LedgerEntry } from "../state/ledger.ts";
 import type { NightStatus } from "../state/night.ts";
@@ -93,7 +97,7 @@ const row = (cells: string[]): string =>
 function unitRow(view: View, unitDir: string, lines: LedgerEntry[], events: OmegaEvent[], unit: string): Line {
   const step = view.night?.running ? inFlight(events) : undefined;
   if (step !== undefined && step !== "input") {
-    const [name, number = "1"] = step.split("-");
+    const [, name, number = "1"] = /^(.*?)(?:-(\d+))?$/.exec(step) ?? [];
     const retries = lines.filter((entry) => entry.step === step && entry.status === "retry").length;
     const model = name === "port" ? loggedModel(unitDir, Number(number)) : "-";
     return { text: row([unit, step, number, String(retries + 1), model, "running"]), colour: "yellow" };
@@ -116,7 +120,7 @@ export function omega(view: View): Section {
   const { night, config, runsDir } = view;
   if (night === undefined) return { title, head: [{ text: "waiting for a night" }], tail: [] };
   const ledger = readLedger(runsDir, night.night).filter((entry) => entry.unit !== "_watchdog");
-  const units = [...new Set([...config.units.map((unit) => unit.id), ...ledger.map((entry) => entry.unit)])];
+  const units = unitIds(ledger, config.units.map((unit) => unit.id));
   const head: Line[] = [{ text: row(["unit", "step", "attempt", "try", "model", "status"]), colour: "bold" }];
   const events: { unit: string; event: OmegaEvent }[] = [];
   for (const unit of units) {
@@ -216,11 +220,30 @@ function hookLines(view: View, night: NightStatus): Line[] {
   );
 }
 
+/** What the Shift Lead decided and what the Reporter wrote, from the ledger. */
+function watchmenNotes(view: View, night: NightStatus): Line[] {
+  const lines = readLedger(view.runsDir, night.night).filter(
+    (entry) => (entry.step === SHIFT_LEAD_STEP || entry.step === REPORTER_STEP) && entry.status !== CALL_STATUS,
+  );
+  if (lines.length === 0) return [{ text: "watchmen notes: MISSING" }];
+  return lines.map(({ ts, unit, step, status, data }): Line => {
+    const at = `${clock(ts)} ${step}`;
+    if (step === REPORTER_STEP) {
+      const { summary, reason } = data as Summary;
+      return { text: `${at} ${status}: ${summary ?? reason}`.replaceAll(/\s+/g, " ") };
+    }
+    const made = data as Decision;
+    const hint = made.hint ? ` · hint: ${made.hint}` : "";
+    const text = `${at} ${unit} ${made.decision}: ${made.reasoning}${hint}`.replaceAll(/\s+/g, " ");
+    return { text, colour: made.decision === "park" ? "red" : "cyan" };
+  });
+}
+
 export function watchmen(view: View): Section {
   const title = "WATCHMEN";
   const { night } = view;
   if (night === undefined) return { title, head: [{ text: "waiting for a night" }], tail: [] };
-  const head = [...heartbeats(view, night), { text: "watchmen notes: MISSING" }];
+  const head = [...heartbeats(view, night), ...watchmenNotes(view, night)];
   return { title, head, tail: hookLines(view, night) };
 }
 

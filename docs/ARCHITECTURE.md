@@ -97,7 +97,8 @@ Evidence: `docs/evidence/`.
 - **Session id**: `porter-<night id>-<unit>-a<n>`.
 - `runs/<night>/ledger.jsonl`: `{ts, night, unit, step, attempt, try, status, data}`, one line per finished step, retry or model switch. `try` is 1 unless a call is repeated after a provider error. A repeated `(night, unit, step, attempt, try)` is not appended.
 - `runs/<night>/heartbeat.jsonl`: every 5 minutes, `{ts, pid, unit, step, elapsedSeconds}`.
-- `runs/<night>/<unit>/{checkpoint.json, journal/}`; the report's are under `runs/<night>/_report/`. Not committed. The ledger, heartbeat, smoke log and report are.
+- `runs/<night>/<unit>/{checkpoint.json, journal/}`. Not committed. The ledger, heartbeat, smoke log and report are. The report's workflow keeps no checkpoint or journal: it is run afresh, and the ledger keeps the one summary (unit `_report`).
+- A run resumed from a checkpoint writes a `resume` line (`resumedAt`, `reused`), for the report's restart table. Each watchman model call writes a `<step>.call` line first; the cap counts those lines.
 - The repo is public: everything written under `runs/` uses relative paths, with the home folder replaced by `~`.
 - `STOP` in the repo root: finish the current step, then stop cleanly.
 

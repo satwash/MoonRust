@@ -28,7 +28,8 @@ export interface PlugVerdict {
 
 /** The ledger line a resumed night is waited for: a unit's, not the watchdog's or a model switch. */
 export function nextUnitLine(ledger: LedgerEntry[], record: PlugRecord): LedgerEntry | undefined {
-  return ledger.slice(record.ledgerLines).find((entry) => entry.unit !== "_watchdog" && !entry.step.endsWith(".switch"));
+  const bookkeeping = (step: string): boolean => step === "resume" || step.endsWith(".switch") || step.endsWith(".call");
+  return ledger.slice(record.ledgerLines).find((entry) => entry.unit !== "_watchdog" && !bookkeeping(entry.step));
 }
 
 function duplicates(ledger: LedgerEntry[]): string[] {

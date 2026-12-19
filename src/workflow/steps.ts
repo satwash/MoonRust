@@ -1,6 +1,7 @@
 // The steps of a unit other than `port-n`. No model calls here.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { shiftQuestion, type FailedAttempt } from "../agents/shiftLead.ts";
 import { evidenceDir } from "../state/night.ts";
 import { cargoFetch } from "../tools/cargo.ts";
 import { buildEvidence, diffEvidence, diffSummary, gateEvidence, gateSummary } from "../tools/evidence.ts";
@@ -52,6 +53,13 @@ interface Verdict {
   reason: string;
   /** For the next attempt. */
   evidence?: string;
+  /** Recorded cases that match; absent when nothing was compared. */
+  cases?: { passed: number; total: number };
+}
+
+function casesOf(report: unknown): Verdict["cases"] {
+  const { passed, total } = (report ?? {}) as { passed?: unknown; total?: unknown };
+  return typeof passed === "number" && typeof total === "number" ? { passed, total } : undefined;
 }
 
 function isCleanDiff({ exitCode, report }: RustAnythingResult, expected: number): boolean {
@@ -73,16 +81,36 @@ async function verify(context: UnitContext): Promise<Verdict> {
       return { passed: false, reason: "diff gave no report", evidence: `rust-anything diff: ${diff.stderr.slice(-4000)}` };
     }
     const reason = `${diffSummary(diff.report)}, ${expected} expected`;
-    return { passed: false, reason, evidence: diffEvidence(diff.report) };
+    return { passed: false, reason, evidence: diffEvidence(diff.report), cases: casesOf(diff.report) };
   }
+  const cases = casesOf(diff.report);
   const gate = await rustAnything(context, "gate");
   const passed = gate.exitCode === 0 && (gate.report as { passed?: boolean } | undefined)?.passed === true;
-  if (passed) return { passed, reason: `diff ${expected}/${expected} and gate passed` };
-  return { passed, reason: gateSummary(gate.report), evidence: gateEvidence(gate.report) };
+  if (passed) return { passed, reason: `diff ${expected}/${expected} and gate passed`, cases };
+  return { passed, reason: gateSummary(gate.report), evidence: gateEvidence(gate.report), cases };
+}
+
+/**
+ * `failedTwice` is what leads to the Shift Lead: attempts 1 and 2 both failed verify and the unit is
+ * still open. A blocked or parked unit never gets there. Read from the ledger, so a rerun agrees.
+ */
+function failedTwice(context: UnitContext): { failedTwice: boolean; question?: string } {
+  const lines = unitLines(context);
+  const attempts = [1, 2].flatMap((attempt): FailedAttempt[] => {
+    const line = lines.find((entry) => entry.step === `verify-${attempt}` && entry.status === "failed");
+    return line ? [{ attempt, ...(line.data as { reason: string; evidence?: string }) }] : [];
+  });
+  if (attempts.length < 2 || unitState(context).status !== "open") return { failedTwice: false };
+  return { failedTwice: true, question: shiftQuestion(context.unit.id, attempts) };
+}
+
+export async function verifyStep(context: UnitContext, attempt: number): Promise<object> {
+  await verifyAttempt(context, attempt);
+  return attempt === 2 ? failedTwice(context) : {};
 }
 
 /** The build-config check comes first: nothing is built while it fails. */
-export async function verifyStep(context: UnitContext, attempt: number): Promise<void> {
+async function verifyAttempt(context: UnitContext, attempt: number): Promise<void> {
   const step = `verify-${attempt}`;
   const lines = unitLines(context);
   if (lines.some((entry) => entry.step === step) || unitState(context).status !== "open") return;
@@ -95,11 +123,11 @@ export async function verifyStep(context: UnitContext, attempt: number): Promise
     note(context, { step, attempt, status: "parked", data: { reason } });
     return;
   }
-  const { passed, reason, evidence } = await verify(context);
+  const { passed, reason, evidence, cases } = await verify(context);
   const last = attempt >= context.config.porter.maxAttempts;
   const failed = last ? "parked" : "failed";
   const why = !passed && last ? `${attempt} attempts without passing; last: ${reason}` : reason;
-  note(context, { step, attempt, status: passed ? "passed" : failed, data: { reason: why, evidence } });
+  note(context, { step, attempt, status: passed ? "passed" : failed, data: { reason: why, evidence, cases } });
 }
 
 /** Only for a unit that passed. */

@@ -2,6 +2,7 @@
 import { readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { recordedDecision } from "../agents/shiftLead.ts";
 import { fileSha256, secretValues } from "../state/files.ts";
 import { readLedger } from "../state/ledger.ts";
 import { checkChanges, snapshotOnce, type Snapshot } from "../tools/guard.ts";
@@ -33,13 +34,19 @@ function failureOfAttempt(context: UnitContext, attempt: number): string {
   return evidence ? `The previous attempt did not pass. What verify found:\n\n${evidence}` : "";
 }
 
+/** The Shift Lead's hint, for the attempt it decided on. */
+function hintFor(context: UnitContext, attempt: number): string {
+  const hint = attempt === 3 ? recordedDecision(unitLines(context))?.hint : undefined;
+  return hint ? `\n\nHint from the Shift Lead: ${hint}` : "";
+}
+
 function renderTask(context: UnitContext, attempt: number): string {
   return renderPrompt(readFileSync(join(context.root, "prompts", "porter.md"), "utf8"), {
     unit: context.unit.id,
     attempt: String(attempt),
     originalFiles: originalFiles(context),
     crateDir: context.crate,
-    failure: failureOfAttempt(context, attempt - 1),
+    failure: `${failureOfAttempt(context, attempt - 1)}${hintFor(context, attempt)}`,
   });
 }
 

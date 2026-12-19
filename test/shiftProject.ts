@@ -1,6 +1,7 @@
 // A project like this one, with a small targets repo, a fake Porter, rust-anything and cargo.
 import { copyFileSync, mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
+import type { ModelProvider } from "@future-agi/omega-core";
 import { loadConfig, type Config } from "../src/config.ts";
 import { readIfExists, readJsonl } from "../src/state/files.ts";
 import { readLedger, type LedgerEntry } from "../src/state/ledger.ts";
@@ -48,7 +49,7 @@ case "$1" in
       exit 1
     fi
     echo '{"passed":true,"checks":[]}' ;;
-  bench) echo '{"speedup":2}' ;;
+  bench) echo '[{"fn":"format","cases":2,"original_ns":20,"rust_ns":10,"speedup":2}]' ;;
 esac`;
 
 export function shiftProject(calls: FakeCall[] = [{}]) {
@@ -92,11 +93,23 @@ export function shiftProject(calls: FakeCall[] = [{}]) {
     env,
     runsDir,
     unitDir: join(runsDir, NIGHT, "ms"),
-    run: (overrides: NodeJS.ProcessEnv = {}) =>
-      runShift({ root, night: NIGHT, config, env: { ...env, ...overrides }, smokeBaseUrl: "http://127.0.0.1:9" }),
+    run: (overrides: NodeJS.ProcessEnv = {}, watchman?: ModelProvider) =>
+      runShift({
+        root,
+        night: NIGHT,
+        config,
+        env: { ...env, ...overrides },
+        // Nothing listens there: no test reaches a real model.
+        smokeBaseUrl: "http://127.0.0.1:9",
+        watchmanBaseUrl: "http://127.0.0.1:9",
+        ...(watchman && { watchman }),
+      }),
     ledger,
-    /** `step try status` for each line, in order. */
-    steps: () => ledger().map((entry) => `${entry.step} ${entry.try} ${entry.status}`),
+    /** `step try status` for each unit line, in order, without the report's and the resume notes. */
+    steps: () =>
+      ledger()
+        .filter((entry) => entry.unit !== "_report" && entry.step !== "resume")
+        .map((entry) => `${entry.step} ${entry.try} ${entry.status}`),
     data: (step: string) =>
       ledger().findLast((entry) => entry.step === step)?.data as Record<string, unknown> | undefined,
     porterCalls: () => readJsonl<PorterLog>(join(root, ".porter-home/fake-calls.jsonl")),

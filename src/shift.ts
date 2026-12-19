@@ -2,10 +2,15 @@
 // `node src/shift.ts --night <id>`. Exit 0 means done (or STOP); anything else is a crash.
 import { accessSync, constants, existsSync, statSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
+import type { ModelProvider } from "@future-agi/omega-core";
+import { liveWatchman } from "./agents/watchman.ts";
 import { loadConfig, type Config } from "./config.ts";
+import { writeMorningReport } from "./report/morning.ts";
+import { secretValues } from "./state/files.ts";
 import { porterProgram } from "./tools/porter.ts";
 import { smokeCheck } from "./tools/smoke.ts";
 import { note, unitContext, unitLines, type ShiftContext, type UnitContext } from "./workflow/context.ts";
+import { runReport } from "./workflow/report.ts";
 import { runUnit } from "./workflow/unit.ts";
 
 export interface ShiftOptions {
@@ -14,6 +19,9 @@ export interface ShiftOptions {
   config: Config;
   env?: NodeJS.ProcessEnv;
   smokeBaseUrl?: string;
+  /** The watchmen's model, in place of the live one that GEMINI_API_KEY gives. */
+  watchman?: ModelProvider;
+  watchmanBaseUrl?: string;
 }
 
 /** The first executable of that name in PATH's absolute folders. */
@@ -50,7 +58,29 @@ function reportError(context: UnitContext, message: string): void {
   note(context, { step: "error", try: earlier + 1, status: "error", data: { reason: message.slice(0, 2000) } });
 }
 
-export async function runShift({ root, night, config, env = process.env, smokeBaseUrl }: ShiftOptions): Promise<number> {
+/**
+ * The morning report. The Reporter is asked only when every unit has its verdict and STOP is not there;
+ * otherwise the report is rendered from the ledger as it stands.
+ */
+async function report(shift: ShiftContext, stopped: boolean): Promise<boolean> {
+  const { root, night, config, env, live } = shift;
+  const runsDir = join(root, config.runsDir);
+  const secrets = secretValues(env);
+  const source = { runsDir, night, config, secrets };
+  const done = config.units.every((unit) => unitLines(unitContext(shift, unit)).some((entry) => entry.step === "record"));
+  try {
+    const cap = config.watchmen.maxModelCallsPerNight;
+    if (done && !stopped) await runReport(source, { runsDir, night, cap, live, secrets });
+    else writeMorningReport(source);
+    return true;
+  } catch (error) {
+    console.error(`shift: report: ${error instanceof Error ? error.message : String(error)}`);
+    return false;
+  }
+}
+
+export async function runShift(options: ShiftOptions): Promise<number> {
+  const { root, night, config, env = process.env, smokeBaseUrl, watchmanBaseUrl } = options;
   const stopRequested = (): boolean => existsSync(join(root, config.watchdog.stopFile));
   const shift: ShiftContext = {
     root,
@@ -60,6 +90,7 @@ export async function runShift({ root, night, config, env = process.env, smokeBa
     rustAnything: findProgram("rust-anything", env["PATH"]),
     cargo: findProgram("cargo", env["PATH"]),
     porterProgram: porterProgram(root, env),
+    live: options.watchman ?? liveWatchman(config.watchmen.model, env, watchmanBaseUrl),
   };
   await smokeCheck({
     runsDir: join(root, config.runsDir),
@@ -74,6 +105,7 @@ export async function runShift({ root, night, config, env = process.env, smokeBa
     // One unit that fails does not take the others' night with it.
     failed = !(await runOne(unitContext(shift, unit), stopRequested)) || failed;
   }
+  failed = !(await report(shift, stopRequested())) || failed;
   return failed ? 1 : 0;
 }
 

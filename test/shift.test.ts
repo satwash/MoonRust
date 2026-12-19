@@ -24,6 +24,7 @@ describe("a unit", { timeout: 60_000 }, () => {
       "verify-1 1 failed",
       "port-2 1 done",
       "verify-2 1 failed",
+      "shift-lead 1 done",
       "port-3 1 done",
       "verify-3 1 parked",
       "record 1 parked",
@@ -68,7 +69,7 @@ describe("a unit", { timeout: 60_000 }, () => {
       "gate rust/index-rs --json",
       "bench rust/index-rs --json",
     ]);
-    expect(made.data("bench")).toMatchObject({ report: { speedup: 2 } });
+    expect(made.data("bench")).toMatchObject({ report: [{ fn: "format", speedup: 2 }] });
   });
 
   it("fetches into both cargo homes, and verifies apart from the Porter's", async () => {

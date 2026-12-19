@@ -1,5 +1,6 @@
 // What every step of one unit needs: its paths, its ledger lines and its state.
 import { join, resolve } from "node:path";
+import type { ModelProvider } from "@future-agi/omega-core";
 import type { Config, Unit } from "../config.ts";
 import { appendLedger, readLedger, type LedgerEntry } from "../state/ledger.ts";
 import type { GuardTarget } from "../tools/guard.ts";
@@ -18,6 +19,8 @@ export interface ShiftContext {
   rustAnything: string;
   cargo: string;
   porterProgram: string[];
+  /** The watchmen's model; absent with no key. */
+  live?: ModelProvider | undefined;
 }
 
 export interface UnitContext extends ShiftContext {

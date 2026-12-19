@@ -7,7 +7,8 @@ import { existsSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { loadConfig, type Config, type WatchdogConfig } from "./config.ts";
-import { appendJsonl } from "./state/files.ts";
+import { writeMorningReport } from "./report/morning.ts";
+import { appendJsonl, secretValues } from "./state/files.ts";
 import { appendLedger, readLedger, type LedgerEntry } from "./state/ledger.ts";
 import { finishNight, openNight, type Night } from "./state/night.ts";
 import { machineState } from "./tools/machine.ts";
@@ -15,7 +16,7 @@ import { recordPid, stopRecorded, terminate } from "./tools/processes.ts";
 
 export const WATCHDOG_UNIT = "_watchdog";
 /** Ledger statuses of lines written in the middle of a step. STOP does not count them as a finished step. */
-export const INTERIM_STATUSES = ["retry", "switch", "refused"];
+export const INTERIM_STATUSES = ["retry", "switch", "refused", "call", "resumed"];
 const MAX_RESTARTS = 3;
 
 export interface WatchdogOptions {
@@ -207,9 +208,21 @@ export async function runWatchdog(options: WatchdogOptions): Promise<WatchdogRes
   const pidFile = join(runsDir, night, "watchdog.pid");
   recordPid(pidFile, process.pid);
   try {
-    return await supervise(context);
+    const result = await supervise(context);
+    // Also when the shift could not: on a spent budget, or after too many crashes.
+    renderReport(runsDir, night, config);
+    return result;
   } finally {
     rmSync(pidFile, { force: true });
+  }
+}
+
+/** The morning report from the ledger as it stands. No model is called. */
+function renderReport(runsDir: string, night: string, config: Config): void {
+  try {
+    writeMorningReport({ runsDir, night, config, secrets: secretValues(process.env) });
+  } catch (error) {
+    console.error(`watchdog: report: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
 

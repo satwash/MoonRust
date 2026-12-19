@@ -3000,3 +3000,46 @@ ok the keep it up take decision if something goes down you are the owner i ll be
 ===== Claude Code · 2026-12-19 19:28 =====
 
 Understood, I'll keep it moving and decide as I go. I'm changing two things and writing them down, so a fresh session would know too.
+
+I've got it. **See you in about 3 hours.**
+
+**My order for tonight:**
+1. Build 03, the morning report (running now).
+2. Session 07, so the port can pass all its cases.
+3. Fill the night.
+4. Proof, preflight and the one-command night. I moved these after fill-the-night, because the night run needs that first and the one-command night depends on the other two.
+5. A short rehearsal, then the overnight run.
+
+**Two limits:**
+- **Charger:** I'll start the overnight run only if the Mac is plugged in. **Please plug it in before you leave.**
+- **Claude allowance:** if it runs out, the builds and I both stop until it resets. To save it, I now check every 30 minutes instead of every 10; finished sessions still wake me at once.
+
+I'll still hold anything that needs your yes: spending money, creating public repos, installing with `sudo`, posting or deleting.
+
+===== Owner · 2026-12-19 19:29 =====
+
+what if tokens ran out
+
+===== Claude Code · 2026-12-19 19:29 =====
+
+**Nothing is lost.** What happens depends on which allowance runs out:
+
+| Runs out | What stops | What carries on |
+|---|---|---|
+| **Claude** (building, and me) | The Tirion session and my replies, until it resets | Files already changed stay; screenshots and the overnight run don't use Claude |
+| **Gemini main model** (already used up today) | Nothing | The free backup model takes over |
+| **Gemini backup too** | No more porting | Fuzzing needs no model, so the night still fills if at least one port passes |
+
+- **Recovery:** I've added a small script so that later Tirion sessions wait for the Claude reset and resume on their own. It isn't tested against a real cut-off yet. Build 03, running now, was started without it.
+- **Me:** my half-hourly check should wake me after a reset, as long as this window stays open and the Mac is awake. I haven't seen that work yet. If it doesn't, type "continue" when you're back.
+- **Worst case:** if Claude runs out early, the builds finish late and the overnight run starts later than planned.
+
+===== Owner · 2026-12-19 19:29 =====
+
+perfect see you!
+
+===== Claude Code · 2026-12-19 19:29 =====
+
+See you in about 3 hours. **Plug in the charger and leave the lid open** before you go.
+
+Build 03 is done: 360 of 360 tests pass outside the sandbox. Saving, committing, pushing, then starting session 07.
