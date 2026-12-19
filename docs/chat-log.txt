@@ -2391,3 +2391,44 @@ Your context is fill up. I hope it will not impact anything.
 ===== Claude Code · 2026-12-19 15:45 =====
 
 It won't affect your project. When this chat fills up, older messages get summarised, so some fine detail can be lost, but the work itself is saved in files. I'm adding the latest plan to those notes now, so even a brand-new chat could carry on.
+
+Done. The current plan is now in [CLAUDE.md](MoonRust/CLAUDE.md), committed and pushed.
+
+If you ever start a new chat, open it in the same folder and say: **"read MoonRust/CLAUDE.md and continue"**.
+
+Nothing is running right now. Reply **"go"** when you want me to start build 03.
+
+===== Owner · 2026-12-19 15:46 =====
+
+Add to 03b: one command for the whole night + evidence pack.
+'npm run nightshift' (scripts/nightshift.sh, Tirion writes it), run once before bed:
+1. npm run preflight. If any X, stop and say why (don't start a broken night).
+2. Open npm run show (tmux) with shots on; record "night-start" for 2 min.
+3. Start the night via launchd if loaded, else npm run night (detached, nohup).
+4. Schedule the chaos plug: npm run plug
+-at ‹time> (default 03:00, flag --plug-at,
+--no-plug
+to skip). It is filmed automatically and must pass on its own with nobody there.
+5. When MORNING_REPORT.md appears: wait 2 shots, run npm run proof (filmed), npm run timelapse.
+6. Build the evidence pack ~/moonrust-shots/‹night>/pack/:
+- clips/01-night-start.mov, 02-plug.mov, 03-timelapse.mp4,
+04-morning-proof.mov
+- rouah-cut.mp4: if ffmpeg exists, join the 4 clips in
+(scale 1920 wide, same fps), with a
+2 s title card before each ("22:58, night starts"
+"03:00 plug pulled", "7 h in 15 s",
+"06:01 proof").
+If no ffmpeg, skip and say so.
+- INDEX.md: each clip with start time, length, what it shows, and the matching log lines (ledger, plug json, proof verdict).
+Every number from
+- Copy (not move) the committable proofs into the night's evidence folder in the repo: ledger, heartbeat, shots. jsonl, videos. jsonl, plug json, kill-test line, proof.md, power.log..
+Images and videos are never committed.
+dence folder in the ma, power.log
+7. Its own log: runs/<night>/nightshift.log
+(each step, time, ok/fail). If any step fails,
+log it and continue with the rest; the night itself must never depend on the camera.
+Test with the stand-in Porter and a 15-min budget (--budget 900 --plug-at +5m): pack built, plug PASS, rough-cut plays. Paste the outputs into docs/tirion-log.md.
+
+===== Claude Code · 2026-12-19 15:46 =====
+
+I'll add it to the 3b instructions, fixing the typing glitches as I go.
