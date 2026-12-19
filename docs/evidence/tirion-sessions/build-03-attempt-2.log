@@ -1,0 +1,26 @@
+start 18:14:44
+tirion: session sess_871999a51af7a4aa
+tool: shell, git log --oneline | head -3; git status --short; cat docs/ARCHITECTURE.md
+tool: shell, cat src/shift.ts src/workflow/unit.ts src/workflow/context.ts
+tool: shell, cat src/workflow/steps.ts src/workflow/port.ts
+tool: shell, cat src/state/ledger.ts src/state/files.ts src/state/night.ts src/config.ts
+tool: shell, cat src/tools/porter.ts src/watchdog.ts
+tool: shell, cat test/shift.test.ts test/shiftProject.ts
+tool: shell, cat test/fake-porter.mjs test/helpers.ts; cat moonrust.config.json package.json tsconfig.json vitest.config.ts sonar-project.properties .gitignore
+tool: shell, cat src/tools/evidence.ts src/tools/rustAnything.ts src/tools/smoke.ts; ls test src src/*/
+tool: shell, cd node_modules/@future-agi/omega-core/dist && cat workflow-mermaid.d.ts; sed -n 20,200p workflow-mermaid.js; ls testing*; cat testing.d.ts testing/scripted-model.d.ts
+tool: shell, sed -n 215,245p src/watchdog.ts; sed -n 80,115p test/shiftProject.ts
+tool: shell, cat moonrust.config.json; cat test/fake-porter.mjs | sed -n 60,90p; cat test/helpers.ts; cat package.json | head -25
+tool: shell, cat workflow-mermaid.js | sed -n 55,165p
+tool: shell, cd node_modules/@future-agi/omega-core/dist && grep -n "function agentStep\|interface OmegaAgentWorkflowStepOptions\|interface AgentStepOptions" -A30 framework.d.ts | head -90; grep -n "workflowEdge\|fallbackEdge\|conditionalEdge\|edges?:" framework.d.ts | head -20
+tool: shell, sed -n 1,200p workflow.d.ts
+tool: shell, cat docs/evidence/2026-12-19-conditions-and-units.log | head -50; ls scratch scratch/* | head -40; ls docs/evidence docs/evidence/2026-12-19-standin-run; cat prompts/porter.md; cat prompts/build/03c*.md; sed -n 1,60p prompts/build/03b*.md
+tool: shell, cd node_modules/@future-agi/omega-core/dist && grep -n "function agentStep\b" -A30 framework.js; grep -n "function defineWorkflow\b" -A60 framework.js | head -90; grep -n "function defineAgent\b\|function agent(\|OmegaAgentLike =" -A20 framework.d.ts | head -60; grep -n "function chatCompletionsModel" -A25 framework.js; grep -n "interface OmegaChatCompletionsModelOptions" -A40 framework.d.ts
+tool: shell, cd node_modules/@future-agi/omega-core/dist && grep -n "agentStep\|case \"agent\"\|executeAgent\|agentId\b" workflow.js | head -40; grep -n "interface AgentWorkflowRunnerOptions" -A50 workflow.d.ts | grep -n "agents\|runtime\|onEvent"; grep -n "class ChatCompletionsCompatibleProvider" -A5 models.js; grep -n "maxRetries\|retry" models.js | head
+tool: shell, sed -n 2225,2460p workflow.js | grep -v '^\s*//' | head -200
+tool: shell, cd node_modules/@future-agi/omega-core/dist && grep -n "interface AgentSpec\b" -A70 types.d.ts | grep -n "readonly [a-zA-Z]*?\?:" | head -40; grep -n "interface ModelRequest\b" -A40 types.d.ts | grep readonly; grep -n "interface ModelResponse\b" -A30 types.d.ts | grep readonly; grep -n "interface ModelProvider\b" -A30 types.d.ts | grep -v '\*' ; sed -n 1175,1192p framework.d.ts; grep -n "function chatCompletionsModel" -A20 framework.js
+
+warning: terminated; stopping after the current step, and retained background work gets one bounded grace to stop its own child processes; send the signal again to exit now, keeping only the last committed session state
+tirion: cancelled after 1m 35s, 19 tool calls, claude-sonnet-5-5, 601,047 input and 2,436 output tokens, $0.80, session sess_871999a51af7a4aa
+error: interrupted by termination signal (SIGTERM)
+  next: continue it in the session with `tirion --resume sess_871999a51af7a4aa`

@@ -2520,3 +2520,28 @@ i think the above step was not completed as tokens were exusted. you taking all 
 Checking the build log and the code itself before answering.
 
 It's 18:14 now, so the allowance has reset. I'll save the session logs into the repo first, then restart build 03 in the same Tirion session.
+
+The scan found one match, so I'm checking it before anything is pushed.
+
+The match is your name in the MIT licence line, which is already public in the repo's licence file. Nothing else matched. Committing, then restarting Tirion.
+
+**Build 03 is running again**, resumed in the same Tirion session at 18:14, and it's reading the code now. I also fixed my command so a failed run now shows as failed.
+
+**On evidence: what exists so far is saved and pushed, but it isn't everything yet.**
+
+| Evidence | Status |
+|---|---|
+| Logs of all Tirion build sessions, including the one that ran out | Now in the repo, in [tirion-sessions](MoonRust/docs/evidence/tirion-sessions/). Before today's fix they were only in a folder that doesn't get committed |
+| Session table and SonarQube rounds | In [tirion-log.md](MoonRust/docs/tirion-log.md) |
+| Our chat | In [chat-log.txt](MoonRust/docs/chat-log.txt) |
+| Overnight logs | None yet, because no real night has run |
+| Screenshots and time-lapse | None, they need build 03b |
+| Screen recording for the video | None from me. Only you can confirm whether you recorded anything |
+
+**Why it ran out:** this chat and the Tirion builds share the same Claude allowance, so long chats leave Tirion less. The overnight run uses your Gemini key, so this limit won't stop it, though Gemini's own free limits are still untested.
+
+When Tirion finishes, I'll run the tests, save its log, then commit, push and do the SonarQube round. The `tmux` and `ffmpeg` install can wait until 03b.
+
+===== Owner · 2026-12-19 18:16 =====
+
+stop the 3rd run

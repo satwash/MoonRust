@@ -8,7 +8,8 @@ Every Tirion session that writes product code is logged here: date, session id, 
 | 2026-12-19 12:35-12:36 | `sonar-01` (`sess_6d461332ccff62cf`), `claude-sonnet-5-5` | `prompts/build/05-sonar-fix.md` | 3: `src/config.ts`, `src/tools/rustAnything.ts`, `test/watchdog.test.ts` | 1m 10s. 3 findings fixed, none suppressed. Kept inside the sandbox, so 4 `ps` tests failed for Tirion; Claude's rerun: 160/160 | not confirmed |
 | 2026-12-19 12:53-13:10 | `build-02` (`sess_c9295c17b40179eb`), `claude-sonnet-5-5` | `prompts/build/02-workflow-porter.md` | 26, per Tirion | 17m 05s, 79 tool calls. Ended `incomplete`: its `npm test` could not pass inside the sandbox (4 `ps` tests). Claude's rerun: 265/265; real `ms` run with the stand-in Porter parked in 82 s | not confirmed |
 | 2026-12-19 13:16-13:18 | `build-02b` (`sess_13eb592ad8e6c94c`), `claude-sonnet-5-5` | `prompts/build/02b-followups.md` | 17, per Tirion | 2m 20s. First-reply limit, `.DS_Store`, 4 Sonar findings. Claude's rerun: 272/272 | not confirmed |
-| 2026-12-19 15:52-15:55 | `build-03` (`sess_871999a51af7a4aa`), `claude-sonnet-5-5` | `prompts/build/03-watchmen-report.md` | none | Stopped after 2m 31s, 28 tool calls: Claude allowance used up (`quota exhausted`, reset 16:40). To be resumed in the same session | not confirmed |
+| 2026-12-19 15:52-15:55 | `build-03` (`sess_871999a51af7a4aa`), `claude-sonnet-5-5` | `prompts/build/03-watchmen-report.md` | none | Stopped after 2m 31s, 28 tool calls: Claude allowance used up (`quota exhausted`, reset 16:40). Resumed at 18:14 | not confirmed |
+| 2026-12-19 18:14-18:16 | `build-03` resumed (`sess_871999a51af7a4aa`), `claude-sonnet-5-5` | `prompts/build/03-watchmen-report.md` | none | Stopped by the owner after 1m 35s, 19 tool calls (SIGTERM). Build 03 is not built yet | not confirmed |
 
 Test runs on 2026-12-19 used a fake local model server to check session behaviour. They produced no product code.
 
