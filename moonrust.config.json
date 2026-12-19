@@ -11,6 +11,7 @@
   },
   "watchdog": { "heartbeatSeconds": 300, "stuckStepSeconds": 1800, "nightBudgetSeconds": 25200, "stopFile": "STOP" },
   "watchmen": { "model": "gemini-3.5-flash-lite", "maxModelCallsPerNight": 30 },
+  "fill": { "casesPerRound": 500, "batchSeconds": 300, "providerRetrySeconds": 3600, "reportReserveSeconds": 900 },
   "rustAnything": {
     "allowedCommands": ["refresh", "build", "diff", "fuzz", "gate", "bench"],
     "forbiddenFlags": [

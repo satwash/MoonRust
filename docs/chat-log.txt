@@ -3049,3 +3049,9 @@ Build 03 is done: 360 of 360 tests pass outside the sandbox. Saving, committing,
 SonarQube after build 03: gate OK, 88.7% new-code coverage, and only the finding that session 07 is already fixing.
 
 **19:43:** session 07 is running (23 tool calls), with 49 screenshots saved. The Mac is on battery (93%), so the overnight run stays on hold until the charger is in.
+
+Now three things at once: SonarQube, the fill-the-night session, and a **second real port**. That one checks that today's fixes let `ms` reach all 1,193 cases, using only the free backup model.
+
+**19:48:** session 07 is committed and pushed (`37344dc`). Fill-the-night and the second real port are both running.
+
+**SonarQube is fully clean again:** gate OK, 0 open issues. The quota fix also works on the real service: the second port saw the used-up main model and switched to the backup after 4 seconds, not 3.5 minutes.

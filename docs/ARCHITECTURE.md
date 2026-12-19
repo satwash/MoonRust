@@ -151,9 +151,15 @@ Owner approved 2026-12-19: the night workflow reads SonarQube findings for the p
 
 The Sonar → Tirion fix loop on ports and colorsys.
 
-## Filling the night (build 3c, not built)
+## Filling the night (build 3c)
 
-A night must not end when the first pass ends. Until a deadline before `nightBudgetSeconds`, the shift fuzzes passed ports, hands mismatches back to the Porter, benchmarks again and retries units blocked by the provider. No padding: with nothing to do it ends. Contract: `prompts/build/03c-fill-the-night.md`.
+A night must not end when the first pass ends. Until `night start + nightBudgetSeconds - fill.reportReserveSeconds`, the shift (`src/workflow/fill.ts`) fuzzes passed ports, hands mismatches back to the Porter, benchmarks again and retries units blocked by the provider. No padding: with nothing to do it ends. Contract: `prompts/build/03c-fill-the-night.md`.
+
+- Each thing it does is a one-step Omega workflow with no journal or checkpoint: the next step is read from the ledger.
+- `fuzz` lines: one `fuzzing` line before a batch (its first seed), one result line after it. `cases.jsonl` and `recorded-from.json` are copied to `<unit>/fuzz-saved/` first and put back if there is no result line; the batch is then replayed from the same first seed. A batch whose `fuzz` fails is put back too, and that unit is not fuzzed again that night.
+- A `reopen` line starts new attempts (numbered on from the last): after a mismatch, `porter.maxAttempts` of them; after a provider block, what was left. `record` is written again when they end, and the last one counts. A mismatch with no verdict after it shows as PARKED in the report.
+- A fix attempt's Tirion `--timeout` is cut to the time left before the deadline.
+- The expected case count is `expectedCases` plus the `kept` of **this night's** ledger. A later night does not see it: after a night that kept cases, raise `expectedCases` (the report says by how much).
 
 ## Pull-the-plug (build 3b, not built)
 

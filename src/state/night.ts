@@ -87,7 +87,7 @@ export function latestNight(runsDir: string, budgetSeconds: number, now: Date = 
 }
 
 /** The recorded start of a night; records `now` if a kill came before it was written. */
-function startOf(runsDir: string, night: string, now: Date): Date {
+export function startOf(runsDir: string, night: string, now: Date): Date {
   const path = join(runsDir, night, "night.json");
   const saved = readIfExists(path);
   if (saved !== undefined) return new Date((JSON.parse(saved) as { startedAt: string }).startedAt);

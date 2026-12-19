@@ -1,0 +1,107 @@
+19:47:58 === try: time 2026-12-19T14:17:58.890Z, model gemini-3.6-flash, session porter-2026-12-19-2-ms-a1, new ===
+19:47:58 port.rs sha256 a8ea9abf21480f3b8cea9fe3681e802e1c2baa044907d9a7428935f999833ade
+19:47:59 tirion: session sess_488b815f22a144ee
+19:48:00 tirion: failed after 1s, no tool calls, gemini-3.6-flash, 2,527 input and 1 output tokens, $0.000632, session sess_488b815f22a144ee
+19:48:00 error: provider request failed: Google rejected request (RESOURCE_EXHAUSTED): You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.6-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. Please retry in 17h42m0.33257772s. · wait for Google's daily reset or ask Google for more quota
+19:48:00   next: wait for Google's daily reset or ask Google for more quota, then continue it in the session with `tirion --resume sess_488b815f22a144ee`, or now on another provider's model with `tirion --resume sess_488b815f22a144ee --build-provider-profile <profile> --build-base-model <id>`
+19:48:00 === try: time 2026-12-19T14:18:00.515Z, model gemini-3.5-flash-lite, session porter-2026-12-19-2-ms-a1, resumed ===
+19:48:00 port.rs sha256 a8ea9abf21480f3b8cea9fe3681e802e1c2baa044907d9a7428935f999833ade
+19:48:00 tirion: session sess_488b815f22a144ee
+19:48:01 tool: read_slice, ts/ms/src/index.ts
+19:48:03 tool: read_slice, ts/ms/rust/index-rs/src/port.rs
+19:48:04 tool: shell, rust-anything build ts/ms/rust/index-rs
+19:48:07 tool: shell, rust-anything diff ts/ms/rust/index-rs --json
+19:48:08 tool: shell, rust-anything diff ts/ms/rust/index-rs --json, failed: exit 1
+19:48:12 tool: apply_patch, ts/ms/rust/index-rs/src/port.rs
+19:48:12 tool: shell, cargo build --offline
+19:48:13 tool: shell, cargo build --offline, failed: exit 101
+19:48:14 tool: glob, **/Cargo.toml
+19:48:16 tool: shell, cargo build --manifest-path ts/ms/rust/index-rs/Cargo.toml --offline
+19:48:16 tool: shell, cargo build --manifest-path ts/ms/rust/index-rs/Cargo.toml --offline, failed: exit 101
+19:48:17 tool: read_slice, ts/ms/rust/index-rs/Cargo.toml
+19:48:26 tirion: provider retry 1, server error, retrying in 0s, This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+19:48:31 tool: apply_patch, ts/ms/rust/index-rs/src/port.rs
+19:48:31 tool: shell, cargo build --manifest-path ts/ms/rust/index-rs/Cargo.toml --offline
+19:48:31 tool: shell, cargo build --manifest-path ts/ms/rust/index-rs/Cargo.toml --offline, failed: the apply_patch call before it in this response (call 1) failed, so this command was skipped: it would have checked the files that edit left unchanged; run it again once the edit applies
+19:48:31 tool: apply_patch, ts/ms/rust/index-rs/src/port.rs, failed: search text was not found
+19:48:32 tool: read_slice, ts/ms/rust/index-rs/src/port.rs
+19:48:36 tool: apply_patch, ts/ms/rust/index-rs/src/port.rs
+19:48:36 tool: shell, cargo build --manifest-path ts/ms/rust/index-rs/Cargo.toml --offline
+19:48:36 tool: shell, cargo build --manifest-path ts/ms/rust/index-rs/Cargo.toml --offline, failed: the apply_patch call before it in this response (call 1) failed, so this command was skipped: it would have checked the files that edit left unchanged; run it again once the edit applies
+19:48:36 tool: apply_patch, ts/ms/rust/index-rs/src/port.rs, failed: search text was not found
+19:48:37 tirion: provider retry 1, rate limited, retrying in 22s, You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. * Quota exceeded for metric: generativelanguage.goog…
+19:49:06 permission: write_file, allowed once without asking
+19:49:06 tool: write_file, ts/ms/rust/index-rs/src/port.rs
+19:49:06 tool: shell, cargo build --manifest-path ts/ms/rust/index-rs/Cargo.toml --offline
+19:49:09 tool: shell, rust-anything diff ts/ms/rust/index-rs --json
+19:49:09 tool: shell, rust-anything diff ts/ms/rust/index-rs --json, failed: exit 2
+19:49:10 tool: shell, rust-anything build ts/ms/rust/index-rs
+19:49:13 tool: shell, rust-anything diff ts/ms/rust/index-rs --json
+19:49:14 tool: shell, rust-anything diff ts/ms/rust/index-rs --json, failed: exit 1
+19:49:22 permission: write_file, allowed once without asking
+19:49:22 tool: write_file, ts/ms/rust/index-rs/src/port.rs
+19:49:22 tool: shell, cargo build --manifest-path ts/ms/rust/index-rs/Cargo.toml --offline
+19:49:22 tool: shell, cargo build --manifest-path ts/ms/rust/index-rs/Cargo.toml --offline, failed: exit 101
+19:49:28 permission: write_file, allowed once without asking
+19:49:28 tool: write_file, ts/ms/rust/index-rs/src/port.rs
+19:49:28 tool: shell, cargo build --manifest-path ts/ms/rust/index-rs/Cargo.toml --offline
+19:49:30 tool: shell, rust-anything build ts/ms/rust/index-rs
+19:49:32 tirion: provider retry 1, rate limited, retrying in 27s, You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. * Quota exceeded for metric: generativelanguage.goog…
+19:50:01 tool: shell, rust-anything diff ts/ms/rust/index-rs --json
+19:50:01 tool: shell, rust-anything diff ts/ms/rust/index-rs --json, failed: exit 1
+19:50:07 permission: write_file, allowed once without asking
+19:50:07 tool: write_file, ts/ms/rust/index-rs/src/port.rs
+19:50:07 tool: shell, cargo build --manifest-path ts/ms/rust/index-rs/Cargo.toml --offline
+19:50:10 tool: shell, rust-anything build ts/ms/rust/index-rs
+19:50:13 tool: shell, rust-anything diff ts/ms/rust/index-rs --json
+19:50:14 tool: shell, rust-anything diff ts/ms/rust/index-rs --json, failed: exit 1
+19:50:20 permission: write_file, allowed once without asking
+19:50:20 tool: write_file, ts/ms/rust/index-rs/src/port.rs
+19:50:20 tool: shell, cargo build --manifest-path ts/ms/rust/index-rs/Cargo.toml --offline
+19:50:21 tirion: provider retry 1, rate limited, retrying in 38s, You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. * Quota exceeded for metric: generativelanguage.goog…
+19:51:01 tool: shell, rust-anything build ts/ms/rust/index-rs
+19:51:05 tool: shell, rust-anything diff ts/ms/rust/index-rs --json
+19:51:06 tool: shell, rust-anything diff ts/ms/rust/index-rs --json, failed: exit 1
+19:51:12 permission: write_file, allowed once without asking
+19:51:12 tool: write_file, ts/ms/rust/index-rs/src/port.rs
+19:51:12 tool: shell, cargo build --manifest-path ts/ms/rust/index-rs/Cargo.toml --offline
+19:51:14 tool: shell, rust-anything build ts/ms/rust/index-rs
+19:51:17 tirion: provider retry 1, rate limited, retrying in 42s, You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. * Quota exceeded for metric: generativelanguage.goog…
+19:52:00 tool: shell, rust-anything diff ts/ms/rust/index-rs --json
+19:52:00 tool: shell, rust-anything diff ts/ms/rust/index-rs --json, failed: exit 1
+19:52:06 permission: write_file, allowed once without asking
+19:52:06 tool: write_file, ts/ms/rust/index-rs/src/port.rs
+19:52:07 tool: shell, cargo build --manifest-path ts/ms/rust/index-rs/Cargo.toml --offline
+19:52:09 tool: shell, rust-anything build ts/ms/rust/index-rs
+19:52:13 tool: shell, rust-anything diff ts/ms/rust/index-rs --json
+19:52:13 tool: shell, rust-anything diff ts/ms/rust/index-rs --json, failed: exit 1
+19:52:14 tirion: provider retry 1, rate limited, retrying in 45s, You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. * Quota exceeded for metric: generativelanguage.goog…
+19:53:06 permission: write_file, allowed once without asking
+19:53:06 tool: write_file, ts/ms/rust/index-rs/src/port.rs
+19:53:06 tool: shell, cargo build --manifest-path ts/ms/rust/index-rs/Cargo.toml --offline
+19:53:09 tool: shell, rust-anything build ts/ms/rust/index-rs
+19:53:12 tool: shell, rust-anything diff ts/ms/rust/index-rs --json
+19:53:13 tool: shell, rust-anything diff ts/ms/rust/index-rs --json, failed: exit 1
+19:53:13 tirion: provider retry 1, rate limited, retrying in 46s, You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. * Quota exceeded for metric: generativelanguage.goog…
+19:54:06 permission: write_file, allowed once without asking
+19:54:06 tool: write_file, ts/ms/rust/index-rs/src/port.rs
+19:54:06 tool: shell, cargo build --manifest-path ts/ms/rust/index-rs/Cargo.toml --offline
+19:54:09 tool: shell, rust-anything build ts/ms/rust/index-rs
+19:54:12 tool: shell, rust-anything diff ts/ms/rust/index-rs --json
+19:54:13 tool: shell, rust-anything diff ts/ms/rust/index-rs --json, failed: exit 1
+19:54:13 tirion: provider retry 1, rate limited, retrying in 46s, You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. * Quota exceeded for metric: generativelanguage.goog…
+19:55:05 permission: write_file, allowed once without asking
+19:55:05 tool: write_file, ts/ms/rust/index-rs/src/port.rs
+19:55:05 tool: shell, cargo build --manifest-path ts/ms/rust/index-rs/Cargo.toml --offline
+19:55:08 tool: shell, rust-anything build ts/ms/rust/index-rs
+19:55:11 tool: shell, rust-anything diff ts/ms/rust/index-rs --json
+19:55:12 tool: shell, rust-anything diff ts/ms/rust/index-rs --json, failed: exit 1
+19:55:12 tirion: provider retry 1, rate limited, retrying in 47s, You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. * Quota exceeded for metric: generativelanguage.goog…
+19:56:05 permission: write_file, allowed once without asking
+19:56:05 tool: write_file, ts/ms/rust/index-rs/src/port.rs
+19:56:06 tool: shell, cargo build --manifest-path ts/ms/rust/index-rs/Cargo.toml --offline
+19:56:08 tool: shell, rust-anything build ts/ms/rust/index-rs
+19:56:10 tool: shell, rust-anything diff ts/ms/rust/index-rs --json
+19:56:11 tool: shell, rust-anything diff ts/ms/rust/index-rs --json, failed: exit 1
+19:56:11 tirion: provider retry 1, rate limited, retrying in 48s, You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. * Quota exceeded for metric: generativelanguage.goog…
+19:57:01 tirion: completed in 9m 00s, 57 tool calls, 13 failed, 3 files, gemini-3.5-flash-lite, 2,214,157 input and 35,491 output tokens, $0.20, session sess_488b815f22a144ee

@@ -6,7 +6,7 @@ import type { LedgerEntry } from "../state/ledger.ts";
 import { stepIds, unitDefinition } from "../workflow/graph.ts";
 
 /** Lines written in the middle of a step: they say nothing about how it ended. */
-const INTERIM = ["retry", "switch", "refused", "quota", CALL_STATUS];
+const INTERIM = ["retry", "switch", "refused", "quota", "reopened", CALL_STATUS];
 const MARKS: Record<string, string> = { done: "passed", passed: "passed", parked: "parked", blocked: "blocked", failed: "failed" };
 
 /** How the step ended, from its own lines. */
@@ -40,10 +40,10 @@ function actor(unit: string, name: string, lines: LedgerEntry[]): string {
   if (lines.some((entry) => entry.status === CALL_STATUS)) return "Watchman (model)";
   // A port step writes a line only after it has run Tirion, answered or not.
   if (name === "port") return "Tirion (model)";
-  return ["fetch", "verify", "bench"].includes(name) ? "tool, no model" : "Omega step";
+  return ["fetch", "verify", "bench", "bench-final", "fuzz"].includes(name) ? "tool, no model" : "Omega step";
 }
 
-const UNIT_NAMES: Record<string, string> = { _watchdog: "watchdog", _report: "report" };
+const UNIT_NAMES: Record<string, string> = { _watchdog: "watchdog", _report: "report", _fill: "fill" };
 
 function groupBy<K>(lines: LedgerEntry[], key: (entry: LedgerEntry) => K): Map<K, LedgerEntry[]> {
   const groups = new Map<K, LedgerEntry[]>();

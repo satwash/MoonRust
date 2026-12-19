@@ -60,7 +60,7 @@ export function header(view: View): Line[] {
     const starts = readLedger(runsDir, night.night).filter((entry) => entry.step === "shift-start").length;
     restarts = String(Math.max(0, starts - 1));
   }
-  const text = `report reserve MISSING · STOP file ${stop ? "yes" : "no"} · restarts ${restarts}`;
+  const text = `report reserve ${duration(config.fill.reportReserveSeconds)} · STOP file ${stop ? "yes" : "no"} · restarts ${restarts}`;
   return [nightLine(view), { text, colour: stop ? "red" : undefined }];
 }
 

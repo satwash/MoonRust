@@ -84,6 +84,35 @@ function restarts(facts: NightFacts, ledger: LedgerEntry[], maxAttempts: number)
   return [head, key, ...tables];
 }
 
+const ENDINGS: Record<string, string> = {
+  deadline: "It ran until the fill deadline.",
+  stop: "It was ended by the STOP file.",
+  nothing: "It ended early: nothing was left to do before the deadline.",
+};
+
+function fillLines({ fill, counts }: NightFacts): string[] {
+  if (fill === undefined) return ["The fill did not run."];
+  const ended = fill.ended === undefined ? "It did not record its end." : (ENDINGS[fill.ended] ?? fill.ended);
+  const idle = fill.ended === "nothing" && fill.fuzzRounds === 0 && fill.verdictChanges.length === 0;
+  if (idle && counts.passed === 0) {
+    return ["Nothing to fill: no unit had passed and none could be retried after a provider error."];
+  }
+  const found =
+    fill.mismatches === 0
+      ? "No mismatch was found."
+      : `Mismatches found: ${fill.mismatches}. Fixes that passed: ${fill.fixesPassed}.`;
+  return [
+    `Hours after the first pass: ${fill.hours}. ${ended}`,
+    `Fuzz rounds: ${fill.fuzzRounds}. Fresh cases: ${fill.freshCases}.`,
+    found,
+    `Units whose verdict changed: ${fill.verdictChanges.join("; ") || "none"}.`,
+    ...fill.fuzzFailed.map((unit) => `${unit}: rust-anything fuzz failed, so it was not fuzzed further; the ledger has the error.`),
+    ...fill.casesKept.map(
+      ({ unit, kept }) => `${unit}: fuzz added ${kept} to its cases.jsonl; add that to its expectedCases before another night.`,
+    ),
+  ];
+}
+
 export function renderReport(facts: NightFacts, ledger: LedgerEntry[], maxAttempts: number): string {
   const graphs = facts.units.flatMap((unit) => {
     const graph = workflowGraph(ledger.filter((entry) => entry.unit === unit.unit), maxAttempts);
@@ -96,6 +125,7 @@ export function renderReport(facts: NightFacts, ledger: LedgerEntry[], maxAttemp
     ...summaryLines(ledger),
     ...section("Units", [...unitTable(facts), "", ...reasons(facts)]),
     ...section("Speed", speedTable(facts)),
+    ...section("Filling the night", fillLines(facts)),
     ...section("Shift Lead", shiftLeadNotes(facts, ledger)),
     ...section("Model calls", [
       `Porter model requests: ${facts.porterModelRequests}. Watchman model calls: ${facts.watchmanModelCalls}.`,

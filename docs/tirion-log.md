@@ -16,8 +16,13 @@ Every Tirion session that writes product code is logged here: date, session id, 
 | 2026-12-19 19:18-19:21 | `build-06` (`sess_8f6e604204e0d634`), `claude-sonnet-5-5` | `prompts/build/06-followups.md` | `porterHook.ts`, `porter.ts`, `port.ts`, 3 tests, `ARCHITECTURE.md` | 2m 58s, 12 tool calls. Hook allows `Read`; used-up daily quota goes straight to the fallback; Sonar S2699. Claude's rerun: typecheck passes, 344/344 | no |
 | 2026-12-19 19:23-19:37 | `build-03-fresh` (`sess_e86a48ec0299247a`), `claude-sonnet-5-5` | `prompts/build/03-watchmen-report.md` | `src/agents/`, `src/report/`, `graph.ts`, `report.ts` and more (16 files) | 14m 29s, 62 tool calls. Shift Lead, Reporter, call cap, `MORNING_REPORT.md`, viewer notes. Claude's rerun: typecheck passes, 360/360. Not yet run with real Gemini watchmen | no |
 | 2026-12-19 19:39-19:46 | `build-07` (`sess_850a9a553ed8f925`), `claude-sonnet-5-5` | `prompts/build/07-refresh.md` | wrapper, guard, verify step, config, Porter prompt, architecture, 5 tests (12 files) | 7m 13s, 26 tool calls. `rust-anything refresh` allowed and run by the spine; Sonar S8786. Ended `incomplete` only on the sandbox `ps` tests. Claude's rerun: typecheck passes, 379/379 | no |
+| 2026-12-19 19:47-20:01 | `build-03c` (`sess_2e5aed81d41c836f`), `claude-sonnet-5-5` | `prompts/build/03c-fill-the-night.md` | `src/workflow/fill.ts`, report, config, viewer and tests (22 files) | 14m 01s, 44 tool calls. Fill the night: fuzz, fix, re-bench, provider retry. Claude's rerun: typecheck passes, 392/392. Real `fuzz` not yet exercised by this code | no |
 
 Test runs on 2026-12-19 used a fake local model server to check session behaviour. They produced no product code.
+
+## Build 3c: fill the night (2026-12-19)
+
+`prompts/build/03c-fill-the-night.md`. No real fill run on `ms`: it has no passing port (the live run ended PARKED at 1174/1193 and the stubs were restored), so the prompt says to skip it. Everything was tested with the stand-in Porter and a fake rust-anything; the real `rust-anything fuzz` was not run. The report's field names (`cases`, `failed`, `mismatches`) were read from the 6.1.0 binary's serializer, not from real output.
 
 ## SonarQube fix rounds
 

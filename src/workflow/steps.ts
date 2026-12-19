@@ -10,6 +10,8 @@ import { copyPorterLogs } from "../tools/porterLog.ts";
 import { runRustAnything, type RustAnythingResult } from "../tools/rustAnything.ts";
 import {
   baselinePath,
+  episode,
+  expectedCases,
   note,
   porterCargoHome,
   unitLines,
@@ -37,10 +39,11 @@ export async function fetchStep(context: UnitContext): Promise<void> {
   note(context, { step: "fetch", status: "done" });
 }
 
-function rustAnything(context: UnitContext, command: string): Promise<RustAnythingResult> {
+export function rustAnything(context: UnitContext, command: string, flags: string[] = []): Promise<RustAnythingResult> {
   return runRustAnything({
     bin: context.rustAnything,
     command,
+    flags,
     crateDir: context.unit.crate,
     cwd: context.repoDir,
     policy: context.config.rustAnything,
@@ -83,7 +86,7 @@ async function verify(context: UnitContext): Promise<Verdict> {
     return { passed: false, reason: "build failed", evidence: buildEvidence(`${build.stdout}${build.stderr}`) };
   }
   const diff = await rustAnything(context, "diff");
-  const expected = context.unit.expectedCases;
+  const expected = expectedCases(context);
   if (!isCleanDiff(diff, expected)) {
     if (diff.report === undefined) {
       return { passed: false, reason: "diff gave no report", evidence: `rust-anything diff: ${diff.stderr.slice(-4000)}` };
@@ -118,7 +121,7 @@ export async function verifyStep(context: UnitContext, attempt: number): Promise
 }
 
 /** The build-config check comes first: nothing is built while it fails. */
-async function verifyAttempt(context: UnitContext, attempt: number): Promise<void> {
+export async function verifyAttempt(context: UnitContext, attempt: number): Promise<void> {
   const step = `verify-${attempt}`;
   const lines = unitLines(context);
   if (lines.some((entry) => entry.step === step) || unitState(context).status !== "open") return;
@@ -132,26 +135,35 @@ async function verifyAttempt(context: UnitContext, attempt: number): Promise<voi
     return;
   }
   const { passed, reason, evidence, cases } = await verify(context);
-  const last = attempt >= context.config.porter.maxAttempts;
+  const fill = episode(context);
+  const last = attempt >= (fill?.last ?? context.config.porter.maxAttempts);
   const failed = last ? "parked" : "failed";
-  const why = !passed && last ? `${attempt} attempts without passing; last: ${reason}` : reason;
+  const why = !passed && last ? gaveUp(attempt, reason, fill) : reason;
   note(context, { step, attempt, status: passed ? "passed" : failed, data: { reason: why, evidence, cases } });
 }
 
-/** Only for a unit that passed. */
-export async function benchStep(context: UnitContext): Promise<void> {
-  if (unitState(context).status !== "passed") return;
-  if (unitLines(context).some((entry) => entry.step === "bench")) return;
-  const { exitCode, report, stderr } = await rustAnything(context, "bench");
-  const data = { exitCode, report, stderr: exitCode === 0 ? undefined : stderr.slice(-2000) };
-  note(context, { step: "bench", status: exitCode === 0 ? "done" : "failed", data });
+function gaveUp(attempt: number, reason: string, fill: ReturnType<typeof episode>): string {
+  if (fill?.why !== "mismatch") return `${attempt} attempts without passing; last: ${reason}`;
+  const attempts = attempt - fill.first + 1;
+  return `fresh inputs found mismatches that ${attempts} fix attempts did not fix: ${fill.inputs}; last: ${reason}`;
 }
 
-export function recordStep(context: UnitContext): void {
+/** Only for a unit that passed. `attempt` is the first of the fix the speed is measured after. */
+export async function benchStep(context: UnitContext, attempt = 1, step = "bench"): Promise<void> {
+  if (unitState(context).status !== "passed") return;
+  if (unitLines(context).some((entry) => entry.step === step && entry.attempt === attempt)) return;
+  const started = Date.now();
+  const { exitCode, report, stderr } = await rustAnything(context, "bench");
+  const seconds = (Date.now() - started) / 1000;
+  const data = { exitCode, report, seconds, stderr: exitCode === 0 ? undefined : stderr.slice(-2000) };
+  note(context, { step, attempt, status: exitCode === 0 ? "done" : "failed", data });
+}
+
+export function recordStep(context: UnitContext, attempt = 1): void {
   copyPorterLogs(context.unitDir, evidenceDir(context.runsDir, context.night), context.unit.id);
   const { status, reason } = unitState(context);
   const attempts = unitLines(context).filter((entry) => entry.step.startsWith("verify-")).length;
   const verdicts = { open: "PARKED", passed: "PASSED", parked: "PARKED", blocked: "BLOCKED (provider)" };
   const data = { verdict: verdicts[status], reason: reason ?? "no attempt passed", attempts };
-  note(context, { step: "record", status: status === "open" ? "parked" : status, data });
+  note(context, { step: "record", attempt, status: status === "open" ? "parked" : status, data });
 }

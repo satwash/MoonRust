@@ -1,0 +1,259 @@
+//! The Rust port of `src/index.ts`.
+//!
+//! Replace each `unimplemented!` with the port of the source function. Return `Err` where
+//! the source throws or raises: the caller gets an error there too. After changing a
+//! signature, run `rust-anything refresh` to regenerate the bindings. `rust-anything diff` checks
+//! behavior against what the source recorded.
+
+#![forbid(unsafe_code)]
+
+/// Port of `ms` (`src/index.ts:50`).
+pub fn ms(
+    value: serde_json::Value,
+    options: Option<serde_json::Value>,
+) -> Result<serde_json::Value, String> {
+    match value {
+        serde_json::Value::String(s) => {
+            let res = parse_impl(&s)?;
+            Ok(serde_json::json!(res))
+        }
+        serde_json::Value::Number(n) => {
+            let f = if let Some(f) = n.as_f64() {
+                f
+            } else {
+                return Err("Value provided to ms.format() must be of type number.".to_string());
+            };
+            if !f.is_finite() {
+                return Err("Value provided to ms.format() must be of type number.".to_string());
+            }
+            let opts = if let Some(serde_json::Value::Object(map)) = options {
+                let long = map.get("long").and_then(|v| v.as_bool()).unwrap_or(false);
+                Some(Options { long })
+            } else {
+                None
+            };
+            let formatted = format_impl(f, opts.as_ref())?;
+            Ok(serde_json::Value::String(formatted))
+        }
+        other => Err(format!(
+            "Value provided to ms() must be a string or number. value={}",
+            serde_json::to_string(&other).unwrap_or_else(|_| format!("{:?}", other))
+        )),
+    }
+}
+
+/// Port of `parse` (`src/index.ts:71`).
+pub fn parse(value: serde_json::Value) -> Result<f64, String> {
+    let s = match value {
+        serde_json::Value::String(s) => s,
+        other => {
+            return Err(format!(
+                "Value provided to ms.parse() must be a string with length between 1 and 99. value={}",
+                serde_json::to_string(&other).unwrap_or_else(|_| format!("{:?}", other))
+            ));
+        }
+    };
+    parse_impl(&s)
+}
+
+/// Port of `parseStrict` (`src/index.ts:156`).
+pub fn parse_strict(value: serde_json::Value) -> Result<f64, String> {
+    parse(value)
+}
+
+/// Port of `format` (`src/index.ts:225`).
+pub fn format(
+    value: serde_json::Value,
+    options: Option<serde_json::Value>,
+) -> Result<String, String> {
+    let ms = match value {
+        serde_json::Value::Number(n) => {
+            if let Some(f) = n.as_f64() {
+                f
+            } else {
+                return Err("Value provided to ms.format() must be of type number.".to_string());
+            }
+        }
+        serde_json::Value::String(ref s) => match s.parse::<f64>() {
+            Ok(f) if f.is_finite() => f,
+            _ => return Err("Value provided to ms.format() must be of type number.".to_string()),
+        },
+        _ => {
+            return Err("Value provided to ms.format() must be of type number.".to_string());
+        }
+    };
+    if !ms.is_finite() {
+        return Err("Value provided to ms.format() must be of type number.".to_string());
+    }
+    let opts = if let Some(serde_json::Value::Object(map)) = options {
+        let long = map.get("long").and_then(|v| v.as_bool()).unwrap_or(false);
+        Some(Options { long })
+    } else {
+        None
+    };
+    format_impl(ms, opts.as_ref())
+}
+
+const S: f64 = 1000.0;
+const M: f64 = S * 60.0;
+const H: f64 = M * 60.0;
+const D: f64 = H * 24.0;
+const W: f64 = D * 7.0;
+const Y: f64 = D * 365.25;
+const MO: f64 = Y / 12.0;
+
+struct Options {
+    long: bool,
+}
+
+fn parse_impl(s: &str) -> Result<f64, String> {
+    let utf16_len = s.encode_utf16().count();
+    if utf16_len == 0 || utf16_len > 100 {
+        return Err(format!(
+            "Value provided to ms.parse() must be a string with length between 1 and 99. value={}",
+            serde_json::to_string(s).unwrap_or_else(|_| format!("{:?}", s))
+        ));
+    }
+    parse_ms_string(s)
+}
+
+fn parse_ms_string(s: &str) -> Result<f64, String> {
+    let bytes = s.as_bytes();
+    let len = bytes.len();
+    let mut i = 0;
+
+    if i < len && (bytes[i] == b'-' || bytes[i] == b'+') {
+        i += 1;
+    }
+
+    let start_digits = i;
+    while i < len && bytes[i] >= b'0' && bytes[i] <= b'9' {
+        i += 1;
+    }
+    let count1 = i - start_digits;
+
+    let mut has_dot = false;
+    let mut count2 = 0;
+    if i < len && bytes[i] == b'.' {
+        has_dot = true;
+        i += 1;
+        let start_frac = i;
+        while i < len && bytes[i] >= b'0' && bytes[i] <= b'9' {
+            i += 1;
+        }
+        count2 = i - start_frac;
+    }
+
+    let valid_number = if has_dot {
+        count2 >= 1 && (count1 >= 1 || count2 >= 1)
+    } else {
+        count1 >= 1
+    };
+
+    if !valid_number {
+        return Ok(f64::NAN);
+    }
+
+    let num_str = &s[..i];
+    let val: f64 = match num_str.parse::<f64>() {
+        Ok(v) => v,
+        Err(_) => return Ok(f64::NAN),
+    };
+
+    while i < len && bytes[i] == b' ' {
+        i += 1;
+    }
+
+    let unit_str = &s[i..];
+    if unit_str.is_empty() {
+        return Ok(val);
+    }
+
+    let unit_lower = unit_str.to_ascii_lowercase();
+    let multiplier = match unit_lower.as_str() {
+        "years" | "year" | "yrs" | "yr" | "y" => Y,
+        "months" | "month" | "mo" => MO,
+        "weeks" | "week" | "w" => W,
+        "days" | "day" | "d" => D,
+        "hours" | "hour" | "hrs" | "hr" | "h" => H,
+        "minutes" | "minute" | "mins" | "min" | "m" => M,
+        "seconds" | "second" | "secs" | "sec" | "s" => S,
+        "milliseconds" | "millisecond" | "msecs" | "msec" | "ms" => 1.0,
+        _ => {
+            return Ok(f64::NAN);
+        }
+    };
+
+    Ok(val * multiplier)
+}
+
+fn format_impl(ms: f64, opts: Option<&Options>) -> Result<String, String> {
+    let long = opts.map(|o| o.long).unwrap_or(false);
+    if long {
+        Ok(fmt_long(ms))
+    } else {
+        Ok(fmt_short(ms))
+    }
+}
+
+fn fmt_short(ms: f64) -> String {
+    let ms_abs = ms.abs();
+    if ms == 0.0 {
+        return "0ms".to_string();
+    }
+    if ms_abs >= Y {
+        format!("{}y", (ms / Y).round() as i64)
+    } else if ms_abs >= MO {
+        format!("{}mo", (ms / MO).round() as i64)
+    } else if ms_abs >= W {
+        format!("{}w", (ms / W).round() as i64)
+    } else if ms_abs >= D {
+        format!("{}d", (ms / D).round() as i64)
+    } else if ms_abs >= H {
+        format!("{}h", (ms / H).round() as i64)
+    } else if ms_abs >= M {
+        format!("{}m", (ms / M).round() as i64)
+    } else if ms_abs >= S {
+        format!("{}s", (ms / S).round() as i64)
+    } else {
+        if ms.abs() < 1e-6 && ms != 0.0 {
+            format!("{}ms", format!("{:e}", ms))
+        } else {
+            format!("{}ms", ms)
+        }
+    }
+}
+
+fn fmt_long(ms: f64) -> String {
+    let ms_abs = ms.abs();
+    if ms == 0.0 {
+        return "0 ms".to_string();
+    }
+    if ms_abs >= Y {
+        plural(ms, ms_abs, Y, "year")
+    } else if ms_abs >= MO {
+        plural(ms, ms_abs, MO, "month")
+    } else if ms_abs >= W {
+        plural(ms, ms_abs, W, "week")
+    } else if ms_abs >= D {
+        plural(ms, ms_abs, D, "day")
+    } else if ms_abs >= H {
+        plural(ms, ms_abs, H, "hour")
+    } else if ms_abs >= M {
+        plural(ms, ms_abs, M, "minute")
+    } else if ms_abs >= S {
+        plural(ms, ms_abs, S, "second")
+    } else {
+        if ms.abs() < 1e-6 && ms != 0.0 {
+            format!("{} ms", format!("{:e}", ms))
+        } else {
+            format!("{} ms", ms)
+        }
+    }
+}
+
+fn plural(ms: f64, ms_abs: f64, n: f64, name: &str) -> String {
+    let is_plural = ms_abs >= n * 1.5;
+    let rounded = (ms / n).round() as i64;
+    format!("{} {}{}", rounded, name, if is_plural { "s" } else { "" })
+}

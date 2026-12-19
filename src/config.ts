@@ -35,6 +35,14 @@ export interface WatchmenConfig {
   maxModelCallsPerNight: number;
 }
 
+/** The work after the first pass: see "Filling the night" in docs/ARCHITECTURE.md. */
+export interface FillConfig {
+  casesPerRound: number;
+  batchSeconds: number;
+  providerRetrySeconds: number;
+  reportReserveSeconds: number;
+}
+
 export interface RustAnythingPolicy {
   allowedCommands: string[];
   forbiddenFlags: string[];
@@ -47,6 +55,7 @@ export interface Config {
   porter: PorterConfig;
   watchdog: WatchdogConfig;
   watchmen: WatchmenConfig;
+  fill: FillConfig;
   rustAnything: RustAnythingPolicy;
 }
 
@@ -151,6 +160,15 @@ function parseWatchdog(watchdog: Fields): WatchdogConfig {
   };
 }
 
+function parseFill(fill: Fields): FillConfig {
+  return {
+    casesPerRound: fill.integer("casesPerRound"),
+    batchSeconds: fill.positive("batchSeconds"),
+    providerRetrySeconds: fill.positive("providerRetrySeconds"),
+    reportReserveSeconds: fill.positive("reportReserveSeconds"),
+  };
+}
+
 export function parseConfig(value: unknown): Config {
   const root = new Fields(value, "root");
   const watchmen = root.child("watchmen");
@@ -162,6 +180,7 @@ export function parseConfig(value: unknown): Config {
     porter: parsePorter(root.child("porter")),
     watchdog: parseWatchdog(root.child("watchdog")),
     watchmen: { model: watchmen.text("model"), maxModelCallsPerNight: watchmen.integer("maxModelCallsPerNight") },
+    fill: parseFill(root.child("fill")),
     rustAnything: {
       allowedCommands: policy.texts("allowedCommands"),
       forbiddenFlags: policy.texts("forbiddenFlags"),

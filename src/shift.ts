@@ -10,6 +10,7 @@ import { secretValues } from "./state/files.ts";
 import { porterProgram } from "./tools/porter.ts";
 import { smokeCheck } from "./tools/smoke.ts";
 import { note, unitContext, unitLines, type ShiftContext, type UnitContext } from "./workflow/context.ts";
+import { runFill } from "./workflow/fill.ts";
 import { runReport } from "./workflow/report.ts";
 import { runUnit } from "./workflow/unit.ts";
 
@@ -105,6 +106,8 @@ export async function runShift(options: ShiftOptions): Promise<number> {
     // One unit that fails does not take the others' night with it.
     failed = !(await runOne(unitContext(shift, unit), stopRequested)) || failed;
   }
+  const units = config.units.map((unit) => unitContext(shift, unit));
+  failed = !(await runFill(units, stopRequested)) || failed;
   failed = !(await report(shift, stopRequested())) || failed;
   return failed ? 1 : 0;
 }

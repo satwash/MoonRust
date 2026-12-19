@@ -1,0 +1,3 @@
+{"ts":"2026-12-19T14:17:56.628Z","pid":10987,"unit":null,"step":null,"elapsedSeconds":0,"hidIdleSeconds":1076.5,"power":"battery","diskFreeGB":48.3}
+{"ts":"2026-12-19T14:22:57.286Z","pid":10987,"unit":"ms","step":"port-1.switch","elapsedSeconds":297,"hidIdleSeconds":166.1,"power":"battery","diskFreeGB":48.2}
+{"ts":"2026-12-19T14:27:57.980Z","pid":10987,"unit":"ms","step":"port-2.switch","elapsedSeconds":52,"hidIdleSeconds":466.8,"power":"battery","diskFreeGB":48.2}

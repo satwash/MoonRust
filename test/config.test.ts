@@ -44,6 +44,11 @@ describe("config", () => {
     ["watchdog.stopFile", "..", /stopFile/],
     ["watchdog", null, /root\.watchdog must be an object/],
     ["rustAnything.allowedCommands", [], /allowedCommands/],
+    ["fill", undefined, /root\.fill must be an object/],
+    ["fill.casesPerRound", 0.5, /casesPerRound must be a whole number/],
+    ["fill.batchSeconds", 0, /batchSeconds/],
+    ["fill.providerRetrySeconds", "3600", /providerRetrySeconds/],
+    ["fill.reportReserveSeconds", -1, /reportReserveSeconds/],
   ])("rejects %s = %j", (path, value, message) => {
     expect(() => parseConfig(changed(path, value))).toThrow(message);
   });

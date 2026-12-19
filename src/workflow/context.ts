@@ -74,14 +74,37 @@ export interface UnitState {
   reason?: string;
 }
 
-/** Read from the ledger, so a step run again after a kill sees what really happened. */
+/**
+ * Read from the ledger, so a step run again after a kill sees what really happened. The last word counts:
+ * the fill reopens a unit for a fix or a provider retry.
+ */
 export function unitState(context: UnitContext): UnitState {
-  for (const { status, data } of unitLines(context)) {
-    if (status === "passed" || status === "parked" || status === "blocked") {
-      return { status, reason: (data as { reason?: string }).reason };
-    }
-  }
-  return { status: "open" };
+  const last = unitLines(context).findLast(({ status }) => ["passed", "parked", "blocked", "reopened"].includes(status));
+  if (last === undefined || last.status === "reopened") return { status: "open" };
+  return { status: last.status as UnitState["status"], reason: (last.data as { reason?: string }).reason };
+}
+
+/** The `reopen` line's data: a run of further attempts that the fill started. */
+export interface Episode {
+  why: "mismatch" | "provider";
+  /** The last attempt number it may use. */
+  last: number;
+  /** The fuzz batch that found the mismatch, and its failing inputs. */
+  batch?: number | undefined;
+  inputs?: string | undefined;
+  evidence?: string;
+}
+
+export function episode(context: UnitContext): (Episode & { first: number }) | undefined {
+  const line = unitLines(context).findLast((entry) => entry.step === "reopen");
+  return line && { ...(line.data as Episode), first: line.attempt };
+}
+
+/** The config's count plus the cases fuzz kept, as the ledger has them. Never counted from the case file. */
+export function expectedCases(context: UnitContext): number {
+  return unitLines(context)
+    .filter((entry) => entry.step === "fuzz")
+    .reduce((sum, entry) => sum + ((entry.data as { kept?: number }).kept ?? 0), context.unit.expectedCases);
 }
 
 export function verifyCargoHome(context: UnitContext): string {

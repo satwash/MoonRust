@@ -26,8 +26,27 @@ export interface UnitFacts {
   watchmanModelCalls: number;
 }
 
+/** The work after the first pass. */
+export interface FillFacts {
+  /** From the first fill line to the last line of the night's work. */
+  hours: string;
+  fuzzRounds: number;
+  freshCases: number;
+  mismatches: number;
+  fixesPassed: number;
+  verdictChanges: string[];
+  /** Units on which `fuzz` itself failed, so they were not fuzzed further. */
+  fuzzFailed: string[];
+  /** Cases to add to a unit's `expectedCases` before another night. */
+  casesKept: { unit: string; kept: number }[];
+  /** How the last fill ended; absent when it was cut off. */
+  ended?: string | undefined;
+}
+
 export interface NightFacts {
   night: string;
+  /** Absent when the fill did not run. */
+  fill?: FillFacts | undefined;
   units: UnitFacts[];
   counts: { units: number; passed: number; parked: number; blocked: number; unfinished: number };
   /** Times the watchdog started the shift again. */
@@ -59,19 +78,31 @@ function porterRequests(lines: LedgerEntry[]): number {
     .reduce((sum, entry) => sum + Number(dataOf(entry)["modelRequests"] ?? 0), 0);
 }
 
+const foundMismatch = (entry: LedgerEntry): boolean =>
+  (entry.step === "fuzz" && entry.status === "mismatch") || (entry.step === "reopen" && dataOf(entry)["why"] === "mismatch");
+
+/** Set when a mismatch came after the last verdict and no verify has passed since. */
+function unfixed(lines: LedgerEntry[]): string | undefined {
+  const at = lines.findLastIndex(foundMismatch);
+  const settled = (entry: LedgerEntry): boolean => entry.step === "record" || entry.status === "passed";
+  if (at < 0 || lines.slice(at + 1).some(settled)) return undefined;
+  return `fresh inputs found mismatches that are not fixed: ${String(dataOf(lines[at])["inputs"] ?? "MISSING")}`;
+}
+
 function unitFacts(unit: string, lines: LedgerEntry[]): UnitFacts {
-  const record = lines.find((entry) => entry.step === "record");
+  const record = lines.findLast((entry) => entry.step === "record");
+  const open = unfixed(lines);
   const verified = lines.filter((entry) => /^verify-\d+$/.test(entry.step));
   const cases = dataOf(verified.findLast((entry) => dataOf(entry)["cases"] !== undefined))["cases"] as Data | undefined;
   const lastError = lines.findLast((entry) => entry.step === "error");
   return {
     unit,
-    verdict: record ? String(dataOf(record)["verdict"]) : "NOT FINISHED",
-    reason: (dataOf(record ?? lastError)["reason"] as string | undefined) ?? undefined,
+    verdict: open ? "PARKED" : record ? String(dataOf(record)["verdict"]) : "NOT FINISHED",
+    reason: open ?? (dataOf(record ?? lastError)["reason"] as string | undefined),
     casesPassed: cases?.["passed"] as number | undefined,
     casesTotal: cases?.["total"] as number | undefined,
     attempts: verified.length,
-    speed: speedRows(dataOf(lines.find((entry) => entry.step === "bench"))["report"]),
+    speed: speedRows(dataOf(lines.findLast((entry) => entry.step === "bench" || entry.step === "bench-final"))["report"]),
     resumes: lines.filter((entry) => entry.step === "resume").length,
     porterModelRequests: porterRequests(lines),
     watchmanModelCalls: lines.filter((entry) => entry.status === CALL_STATUS).length,
@@ -84,6 +115,45 @@ export function unitIds(ledger: LedgerEntry[], configured: string[]): string[] {
   return [...new Set([...configured, ...seen])];
 }
 
+/** Passing verifies of attempts that a mismatch started. */
+function fixesPassed(lines: LedgerEntry[]): number {
+  let fixing = false;
+  let fixes = 0;
+  for (const entry of lines) {
+    if (entry.step === "reopen") fixing = dataOf(entry)["why"] === "mismatch";
+    if (fixing && entry.status === "passed" && entry.step.startsWith("verify-")) fixes += 1;
+  }
+  return fixes;
+}
+
+function fillFacts(ledger: LedgerEntry[], units: UnitFacts[]): FillFacts | undefined {
+  const start = ledger.find((entry) => entry.step === "fill");
+  if (start === undefined) return undefined;
+  const work = ledger.filter((entry) => entry.unit !== "_report" && entry.unit !== "_watchdog");
+  const seconds = (Date.parse(work.at(-1)?.ts ?? start.ts) - Date.parse(start.ts)) / 1000;
+  const of = (unit: string): LedgerEntry[] => ledger.filter((entry) => entry.unit === unit);
+  const total = (lines: LedgerEntry[], key: string): number =>
+    lines.filter((entry) => entry.step === "fuzz").reduce((sum, entry) => sum + Number(dataOf(entry)[key] ?? 0), 0);
+  const end = ledger.findLast((entry) => entry.step === "fill" || entry.step === "fill-end");
+  return {
+    hours: (seconds / 3600).toFixed(2),
+    fuzzRounds: total(ledger, "rounds"),
+    freshCases: total(ledger, "freshCases"),
+    mismatches: total(ledger, "mismatches"),
+    fixesPassed: units.reduce((sum, { unit }) => sum + fixesPassed(of(unit)), 0),
+    verdictChanges: units.flatMap(({ unit, verdict }) => {
+      const first = dataOf(of(unit).find((entry) => entry.step === "record"))["verdict"];
+      return first === undefined || first === verdict ? [] : [`${unit}: ${String(first)} → ${verdict}`];
+    }),
+    fuzzFailed: units.flatMap(({ unit }) => (of(unit).some((entry) => entry.step === "fuzz" && entry.status === "error") ? [unit] : [])),
+    casesKept: units.flatMap(({ unit }) => {
+      const kept = total(of(unit), "kept");
+      return kept > 0 ? [{ unit, kept }] : [];
+    }),
+    ended: end?.step === "fill-end" ? String(dataOf(end)["why"]) : undefined,
+  };
+}
+
 export function nightFacts(night: string, ledger: LedgerEntry[], configured: string[]): NightFacts {
   const units = unitIds(ledger, configured).map((unit) =>
     unitFacts(unit, ledger.filter((entry) => entry.unit === unit)),
@@ -91,6 +161,7 @@ export function nightFacts(night: string, ledger: LedgerEntry[], configured: str
   const verdict = (start: string): number => units.filter((unit) => unit.verdict.startsWith(start)).length;
   return {
     night,
+    fill: fillFacts(ledger, units),
     units,
     counts: {
       units: units.length,

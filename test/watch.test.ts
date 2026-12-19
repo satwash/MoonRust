@@ -103,7 +103,7 @@ describe("viewer frames", () => {
     const { text, raw } = frame(midNight());
     expect(text).toContain(`MoonRust night ${NIGHT}`);
     expect(text).toContain("elapsed 10m00s / 7h00m · remaining 6h50m");
-    expect(text).toContain("report reserve MISSING · STOP file no · restarts 1");
+    expect(text).toContain("report reserve 15m00s · STOP file no · restarts 1");
     for (const title of ["OMEGA spine", "TIRION porter", "WATCHMEN", "PROCESSES"]) expect(text).toContain(`── ${title} ──`);
     expect(raw.length).toBeLessThanOrEqual(80);
   });

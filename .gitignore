@@ -12,6 +12,7 @@ runs/*/*/checkpoint.json
 runs/*/*/porter.pid
 runs/*/*/porter-a*.log
 runs/*/*/baseline-*.json
+runs/*/*/fuzz-saved/
 runs/*/shift.pid
 runs/*/watchdog.pid
 runs/*/panes/

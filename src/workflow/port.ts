@@ -11,6 +11,7 @@ import { porterLogPath } from "../tools/porterLog.ts";
 import { stopRecorded } from "../tools/processes.ts";
 import {
   baselinePath,
+  episode,
   guardTarget,
   note,
   porterCargoHome,
@@ -28,10 +29,18 @@ function originalFiles(context: UnitContext): string {
   return files.map((file) => join(context.unit.repo, file)).join("`, `");
 }
 
-function failureOfAttempt(context: UnitContext, attempt: number): string {
-  const line = unitLines(context).find((entry) => entry.step === `verify-${attempt}`);
-  const evidence = (line?.data as { evidence?: string } | undefined)?.evidence;
-  return evidence ? `The previous attempt did not pass. What verify found:\n\n${evidence}` : "";
+/** The latest evidence before this attempt: a failed verify's, or what the fill found on fresh inputs. */
+function failureBefore(context: UnitContext, attempt: number): string {
+  const evidenceOf = (data: unknown): string | undefined => (data as { evidence?: string }).evidence;
+  const line = unitLines(context).findLast(
+    (entry) => /^(verify-\d+|reopen)$/.test(entry.step) && entry.attempt <= attempt && evidenceOf(entry.data),
+  );
+  if (line === undefined) return "";
+  const head =
+    line.step === "reopen"
+      ? "The port passed the recorded cases, but fresh inputs found differences; they are in cases.jsonl now."
+      : "The previous attempt did not pass.";
+  return `${head} What verify found:\n\n${evidenceOf(line.data)}`;
 }
 
 /** The Shift Lead's hint, for the attempt it decided on. */
@@ -44,9 +53,10 @@ function renderTask(context: UnitContext, attempt: number): string {
   return renderPrompt(readFileSync(join(context.root, "prompts", "porter.md"), "utf8"), {
     unit: context.unit.id,
     attempt: String(attempt),
+    lastAttempt: String(episode(context)?.last ?? context.config.porter.maxAttempts),
     originalFiles: originalFiles(context),
     crateDir: context.crate,
-    failure: `${failureOfAttempt(context, attempt - 1)}${hintFor(context, attempt)}`,
+    failure: `${failureBefore(context, attempt)}${hintFor(context, attempt)}`,
   });
 }
 

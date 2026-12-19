@@ -26,7 +26,7 @@ export interface RustAnythingResult {
 
 export class RefusedCommand extends Error {}
 
-const WITH_JSON = new Set(["diff", "gate", "bench"]);
+const WITH_JSON = new Set(["diff", "gate", "bench", "fuzz"]);
 
 /** The argument list for a call, or `RefusedCommand`. */
 export function rustAnythingArgs(call: RustAnythingCall): string[] {

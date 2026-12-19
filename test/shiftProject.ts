@@ -40,8 +40,14 @@ case "$1" in
   build)
     if grep -q NOBUILD "$2/src/port.rs"; then echo 'error[E0308]: mismatched types' >&2; exit 101; fi ;;
   diff)
+    total=$(($(wc -l <"$2/cases.jsonl")))
+    # A port that says STILLWRONG fails once fuzz has added a case.
+    if grep -q STILLWRONG "$2/src/port.rs" && [ "$total" -gt 2 ]; then
+      echo '{"total":'"$total"',"passed":2,"failed":1,"missing":[],"groups":[{"id":"g-fresh"}]}'
+      exit 1
+    fi
     if grep -Eq 'PASS|GATEFAIL' "$2/src/port.rs"; then
-      echo '{"total":2,"passed":2,"failed":0,"missing":[],"groups":[]}'
+      echo '{"total":'"$total"',"passed":'"$total"',"failed":0,"missing":[],"groups":[]}'
     else
       echo '{"total":2,"passed":0,"failed":2,"missing":[],"port":"hidden","groups":[{"id":"g-ms","cases":2}]}'
       exit 1
@@ -53,6 +59,19 @@ case "$1" in
     fi
     echo '{"passed":true,"checks":[]}' ;;
   bench) echo '[{"fn":"format","cases":2,"original_ns":20,"rust_ns":10,"speedup":2}]' ;;
+  fuzz)
+    # $5 is the seed. A port that says FUZZFAIL differs on a fresh input; KILLSHIFT kills the shift, once.
+    if grep -q KILLSHIFT "$2/src/port.rs" && [ ! -e "$2/target/killed" ] && [ "$5" -ge 2 ]; then
+      mkdir -p "$2/target"; touch "$2/target/killed"; echo '{"uncounted":1}' >>"$2/cases.jsonl"; kill -9 $PPID; exit 1
+    fi
+    if grep -q FUZZBROKEN "$2/src/port.rs"; then echo '{}' >>"$2/cases.jsonl"; echo 'error: no fresh cases were compared' >&2; exit 1; fi
+    sleep 0.05
+    if grep -q FUZZFAIL "$2/src/port.rs"; then
+      echo '{"fuzzed":1}' >>"$2/cases.jsonl"
+      echo '{"cases":3,"passed":2,"failed":1,"mismatches":[{"fn":"parse","args":["-0"]}]}'
+      exit 1
+    fi
+    echo '{"cases":3,"passed":3,"failed":0,"mismatches":[]}' ;;
 esac`;
 
 export function shiftProject(calls: FakeCall[] = [{}]) {
@@ -65,6 +84,8 @@ export function shiftProject(calls: FakeCall[] = [{}]) {
   config.targetsDir = "targets";
   config.units = [{ id: "ms", repo: "ts/ms", crate: "rust/index-rs", expectedCases: 2 }];
   config.porter.providerBackoffSeconds = [0, 0, 0];
+  // No time to fill: a test of the fill lowers this.
+  config.fill.reportReserveSeconds = config.watchdog.nightBudgetSeconds;
 
   const targets = join(root, "targets");
   put(targets, "ts/ms/src/index.ts", "export const ms = 1;\n");

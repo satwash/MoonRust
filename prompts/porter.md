@@ -1,4 +1,4 @@
-Port one unit to Rust. Unit: `{{unit}}` (attempt {{attempt}} of 3).
+Port one unit to Rust. Unit: `{{unit}}` (attempt {{attempt}} of {{lastAttempt}}).
 
 - Original (read only, this is the specification): `{{originalFiles}}`
 - Crate: `{{crateDir}}`. Implement the stubs in `src/port.rs`. Keep the signatures already there unless one cannot express the recorded behaviour (for example, a `String` argument where the original gets `undefined` and throws its own error).
