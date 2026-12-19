@@ -2298,3 +2298,96 @@ Commit and push following the CLAUDE.md rules (chat-log export included).
 ===== Claude Code · 2026-12-19 15:33 =====
 
 That's a detailed plan. Before I turn it into Tirion's instructions, I'm checking it against what we already have.
+
+Written for: Tirion, which will build it. I saved your plan word for word as [build 3b](MoonRust/prompts/build/03b-see-it-working.md), with a short note on top, and pushed it. It runs after build 03; nothing has started.
+
+**Missing pieces.** Your plan mentions things we haven't designed anywhere:
+- the launchd job (macOS's own way to restart the night automatically);
+- the tamper-check chain on heartbeats;
+- `power.log`;
+- sending the report to your phone, and through which service;
+- how much time to reserve for the report.
+
+If you have a build 04 plan covering these, paste it. Otherwise 3b will show them as missing, and I'll add them to build 04.
+
+**Two tools aren't installed.** `npm run show` needs `tmux` and the time-lapse needs `ffmpeg`. You don't have Homebrew, so the `brew install` hint won't work. I can put both in our toolchain folder without admin rights.
+
+**Two risks:**
+- **No real model has ported anything yet.** This is a big build, so I'd do one live Gemini port on `ms` right after build 03, before 3b. If it fails, we find out early.
+- **The timed pull-the-plug (`--at`) during the real night** could cost you the 6-hour run if the restart fails. I'd use it on a test night only.
+
+The 6-hour run also still needs the fuzzing step, which neither plan includes.
+
+Start your screen recording before I begin build 03, with `.env` closed.
+
+Once your recording is on, do you want me to start build 03, install `tmux` and `ffmpeg` in the toolchain folder, and run one live Gemini port when build 03 is done?
+
+===== Owner · 2026-12-19 15:37 =====
+
+so does all the steps mention in new prompt above is done?
+
+===== Claude Code · 2026-12-19 15:37 =====
+
+**No, none of them are built.** I've only saved your plan as instructions and pushed it. Nothing is running.
+
+| Step | Status |
+| --- | --- |
+| Builds 01 and 02 (safety rules, running Tirion) | Done, gate passes |
+| Build 03 (morning report) | **Not started**, waiting for your go |
+| Build 3b, items 1–11 (your new plan) | Not started, comes after 03 |
+| Build 3b, item 12 (README, checklist, video shot list) | Not started, mine to write |
+| Build 04 (pull-the-plug test) | Not started |
+| A real port with Gemini | Not tried yet |
+
+Build 3b waits for build 03 because you asked for that order, and it reuses the report that 03 creates.
+
+To begin, start your screen recording and say **go**.
+
+===== Owner · 2026-12-19 15:37 =====
+
+so what about the above?
+
+===== Claude Code · 2026-12-19 15:37 =====
+
+I'll build all of it, in this order:
+
+1. **Build 03:** the morning report.
+2. **One real port with Gemini**, to prove the main idea works.
+3. **Build 3b:** your new plan. Then I write the README, checklist and video shot list.
+4. **Build 04:** the pull-the-plug test.
+
+It's waiting only because I promised to remind you to record. If you don't want to record now, that's fine: 3b is a big session and would make a good clip instead.
+
+If you reply **"go"**, I'll start build 03, install `tmux` and `ffmpeg` in our toolchain folder without admin rights, and run one real Gemini port after build 03.
+
+The missing pieces (launchd, the heartbeat chain, `power.log` and sending the report to your phone) can wait until build 04. If you have a plan for them, paste it whenever you like.
+
+Should I go ahead with that?
+
+===== Owner · 2026-12-19 15:38 =====
+
+what to record i can take the screenshot of the report ?
+
+===== Claude Code · 2026-12-19 15:38 =====
+
+Yes, a screenshot is fine for the report, once build 03 has created it. It can't cover the whole video, though, because the rules say the video must show Tirion, the agents running and the pull-the-plug test.
+
+| What | Screenshot or recording? | When |
+| --- | --- | --- |
+| Morning report | Screenshot is fine | After a night run |
+| SonarQube gate passing | Screenshot is fine | Any time |
+| Tirion writing code | **Record**, about 30 seconds of footage | Any build session |
+| Pull-the-plug test | **Record** | After build 04, on a test run |
+| Overnight run | Nothing from you | Build 3b will take screenshots automatically |
+
+So you only **need** to record twice, and you can skip recording for build 03.
+
+Reply **"go"** and I'll start it now.
+
+===== Owner · 2026-12-19 15:45 =====
+
+Your context is fill up. I hope it will not impact anything.
+
+===== Claude Code · 2026-12-19 15:45 =====
+
+It won't affect your project. When this chat fills up, older messages get summarised, so some fine detail can be lost, but the work itself is saved in files. I'm adding the latest plan to those notes now, so even a brand-new chat could carry on.
