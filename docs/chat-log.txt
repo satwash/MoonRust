@@ -2951,3 +2951,52 @@ All 344 tests pass outside the sandbox (204 + 140), and the typecheck passes. Co
 **Build 03** (morning report and watchmen) has started. The live port is still on its last attempt.
 
 The real Gemini port has finished. Reading the outcome.
+
+**The first real port is done, and it's a good sign.** The free backup model got **1,174 of 1,193 cases** correct, and the other 19 were blocked by my rule, not by the model.
+
+- **Fix:** a short Tirion session (07) will allow `rust-anything refresh` and fix the one new SonarQube finding. It runs as soon as build 03 ends.
+- **Billing:** not needed for now.
+- **Saved:** the evidence and Gemini's Rust code are committed (`3b3bc02`), and the empty port files are back for a fresh run.
+
+Build 03 is running. After it come session 07, nightshift and fill-the-night, then the overnight run.
+
+===== Owner · 2026-12-19 19:26 =====
+
+will it keep running if my mac sleep?
+
+===== Claude Code · 2026-12-19 19:27 =====
+
+**No. If the Mac sleeps, everything pauses** until it wakes, including Tirion, the port and the screenshots, and nothing runs in the meantime.
+
+**Right now it won't sleep by itself:** I checked, and the running jobs are keeping both the Mac and the screen awake.
+
+It will still sleep if you:
+- **close the lid**
+- choose **Sleep** from the menu or press the power button
+- let the **battery run out**
+
+**For tonight:** plug in the charger (it's still on battery, 94%), leave the lid open, and leave this window open. You can turn the screen brightness down to zero. I'll start the overnight run with sleep prevention on and check it before you go to bed.
+
+===== Owner · 2026-12-19 19:27 =====
+
+perfect and the logs still writing for evedance right?
+
+===== Claude Code · 2026-12-19 19:27 =====
+
+**Yes, checked at 19:27.**
+
+| Evidence | State |
+|---|---|
+| Tirion's log for build 03 | Writing now, last line at 19:26 |
+| Screenshots | 33 so far, newest at 19:26 |
+| Finished Tirion sessions, plug test, first Gemini port | Saved and pushed to the repo |
+| Our chat | Added to the repo at each commit |
+| Overnight logs | Start when the overnight run starts; none yet |
+
+===== Owner · 2026-12-19 19:28 =====
+
+ok the keep it up take decision if something goes down you are the owner i ll be back in 3hrs
+
+===== Claude Code · 2026-12-19 19:28 =====
+
+Understood, I'll keep it moving and decide as I go. I'm changing two things and writing them down, so a fresh session would know too.
