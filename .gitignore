@@ -11,3 +11,4 @@ runs/*/*/checkpoint.json
 runs/*/*/porter.pid
 runs/*/*/baseline-*.json
 runs/*/shift.pid
+runs/**/*.tmp
