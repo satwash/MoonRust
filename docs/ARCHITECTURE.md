@@ -33,6 +33,7 @@ HTTP 503, 429 or any 5xx, a model request that times out, and an empty response 
 - Recognise a provider error from: that stop; `error` in the result naming the provider's refusal (`cancelled` or `failed`); or `incomplete` with `recovery_exhausted` and no tool calls (empty reply).
 - Every retry and the model switch get their own ledger line.
 - If every call fails, the unit's verdict is **`BLOCKED (provider)`** with the error text as evidence. No Shift Lead, no more model calls for that unit. The night goes on with CPU-only steps (bench on passed units; fuzz once it exists). Units not yet started still try: the provider may be back.
+- No `tool:` line `porter.firstReplySeconds` (180) after the start also counts: the Porter stops Tirion.
 - A run that reaches `--timeout` or `--max-model-requests` after the model had been answering is an ordinary attempt.
 - The guard also runs after a failed call, since Tirion may have edited files before the error.
 
@@ -112,7 +113,7 @@ Kill a recorded PID only if its command line carries this night id or session id
 
 - rust-anything commands and flags come from the allow and forbid lists in `moonrust.config.json`.
 - The verify and bench steps run the real `rust-anything` by absolute path, never the Porter's wrapper.
-- The Porter may change only `src/port.rs`, `src/port/**`, `Cargo.lock`, and the `[dependencies]` table of `Cargo.toml`, where no `path`, `git` or `registry` source may appear that was not in the snapshot (such a crate's `build.rs` would run during verify, outside the Porter's sandbox). Build outputs (`target/`, `*.node`, `.rust-anything/`) and each repo's `rust/audit.jsonl` (`gate` appends to it) are ignored. Every other file in the **whole targets repo**, other units included (skip `node_modules/`), is compared with a snapshot taken before `port-n` first starts Tirion (`runs/<night>/<unit>/baseline-<n>.json`). A rerun after a kill reuses that snapshot, so an edit made before the kill is still caught.
+- The Porter may change only `src/port.rs`, `src/port/**`, `Cargo.lock`, and the `[dependencies]` table of `Cargo.toml`, where no `path`, `git` or `registry` source may appear that was not in the snapshot (such a crate's `build.rs` would run during verify, outside the Porter's sandbox). Build outputs (`target/`, `*.node`, `.rust-anything/`) and each repo's `rust/audit.jsonl` (`gate` appends to it) are ignored, as is `.DS_Store` outside a crate's `src/`. Every other file in the **whole targets repo**, other units included (skip `node_modules/`), is compared with a snapshot taken before `port-n` first starts Tirion (`runs/<night>/<unit>/baseline-<n>.json`). A rerun after a kill reuses that snapshot, so an edit made before the kill is still caught.
 - The snapshot also holds these files of the unit's crate, although most of them live in the ignored `.rust-anything/`. Changing, creating or deleting one is a violation:
 
   | File | rust-anything 6.1.0 keeps there |
