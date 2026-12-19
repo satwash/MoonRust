@@ -2896,3 +2896,32 @@ Session (b) has ended. Reading how it ended, and running the typecheck and tests
 All 319 tests pass outside the sandbox (199 + 120), and the typecheck passes. Tirion couldn't run real `tmux` in its sandbox, so I'm testing the four-view screen myself.
 
 Real `tmux` works: the four panes are labelled in the right order, and the Processes view lists the live port's process tree. Saving, committing and pushing, then starting session (c).
+
+Important: Gemini has hit its free limit. Checking whether the limit is per day, and whether the run moved to the backup model.
+
+**Gemini's free limit is used up: `gemini-3.6-flash` allows 20 requests a day**, and it resets in about 18 hours. It ran out after about 8 minutes of real porting, so **the free key can't carry an overnight run** with this model.
+
+| Point | Detail |
+|---|---|
+| What it managed | It wrote Rust code, built it and compared it; not passing yet |
+| What happens now | The run retries, then switches to the free backup, `gemini-3.5-flash-lite`, by itself. It's weaker and its daily limit is unknown |
+| Cost if billing were on | Tirion estimates about $0.18 for this attempt so far |
+| Also found | The safety hook wrongly refused two file reads, which wastes requests. Tirion needs to fix it |
+
+Session (c), pull-the-plug, is running. I'll report what the backup model does at the next check-in.
+
+The reliable fix is to turn on billing for your Gemini key in Google AI Studio, which only you can do and which costs money. The other routes are the weak free model, or your Claude allowance, which already ran out once today.
+
+Can you turn on billing for your Gemini key, ideally with a small spending cap?
+
+SonarQube for session (b): the gate is OK (new-code coverage 87.4%), with **one finding**: a test in [test/scripts.test.ts:24](MoonRust/test/scripts.test.ts#L24) has no assertion. Tirion will fix it as soon as session (c) ends, so the two don't edit the same files at once.
+
+**19:10 check-in**
+- **Real port:** the backup model reached **1,174 of 1,193 cases** on the first attempt, building on the main model's code. Attempt 2 is under way.
+- **Billing may not be needed:** the free backup is doing useful work. But each new attempt still tries the used-up model first and loses about 3 minutes; I'll have Tirion fix that.
+- **Session (c):** building, 16 tool calls. The one SonarQube fix follows it.
+- **Screenshots:** 16 saved. **Power:** still on battery (97%), so please plug in the charger.
+
+Session (c) ended as "incomplete" only because four tests can't use `/bin/ps` inside Tirion's sandbox, so the real checks are mine. Running tests, and reading the plug code before it kills anything.
+
+The plug will recognise a real Tirion Porter: the live one's command line has both the repo folder and the session id it looks for. The full pull-the-plug test is now running; I'll report PASS or FAIL when it finishes.

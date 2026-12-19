@@ -12,6 +12,7 @@ Every Tirion session that writes product code is logged here: date, session id, 
 | 2026-12-19 18:14-18:16 | `build-03` resumed (`sess_871999a51af7a4aa`), `claude-sonnet-5-5` | `prompts/build/03-watchmen-report.md` | none | Stopped by the owner after 1m 35s, 19 tool calls (SIGTERM). Build 03 is not built yet | not confirmed |
 | 2026-12-19 18:41-18:46 | `build-03b-a` (`sess_f4e2f0622658bd4c`), `claude-sonnet-5-5` | `prompts/build/03b-a-logs.md` | 16: `src/` (9), `test/` (4), `.gitignore`, `moonrust.config.json` (+ new `src/tools/omegaLog.ts`) | 4m 54s, 20 tool calls. Live Porter logs, `omega-events.jsonl`, heartbeat fields, budget 25200. Claude's rerun outside the sandbox: typecheck passes, 282/282, 91.5% lines | yes, from 18:43 |
 | 2026-12-19 18:52-19:03 | `build-03b-b` (`sess_ea8557b6a67222aa`), `claude-sonnet-5-5` | `prompts/build/03b-b-viewer.md` | `src/show/`, `src/tools/shotLog.ts`, `scripts/`, 3 tests, `package.json`, `.gitignore` | 10m 27s, 25 tool calls. Viewer, `show`, `shots` with pane text, `timelapse`. Claude's rerun: typecheck passes, 319/319; real `tmux`: four labelled panes, process tree shown | no |
+| 2026-12-19 19:04-19:14 | `build-03b-c` (`sess_12c22522b7b2b97c`), `claude-sonnet-5-5` | `prompts/build/03b-c-plug.md` | `src/plug.ts`, `src/tools/plugVerdict.ts`, watchdog, porter and tests (15 files) | 9m 12s, 26 tool calls. `npm run plug`. Ended `incomplete` only on the sandbox `ps` tests. Claude's rerun: typecheck passes, 334/334; plug end to end with real `ps`: PASS (`docs/evidence/2026-12-19-plug-test/`) | no |
 
 Test runs on 2026-12-19 used a fake local model server to check session behaviour. They produced no product code.
 
@@ -22,6 +23,79 @@ Test runs on 2026-12-19 used a fake local model server to check session behaviou
 | 2026-12-19 | build-01 | 3 | 3 | 0 | ERROR → OK ("Sonar way", coverage 97.4%) |
 | 2026-12-19 | build-02 | 4 | 4 | 0 | ERROR → OK (coverage 85.1%) |
 | 2026-12-19 | build-03b-a | 0 | 0 | 0 | OK (coverage 86.1%) |
+
+## Build 3b session c: pull the plug, end to end (2026-12-19 19:12)
+
+`bash scratch/plug-e2e.sh`: a short night in a throwaway copy of the project and of the targets repo (the live `ms` run was not touched), stand-in Porter, no model calls. The watchdog was started with `npm run night`; `npm run plug` killed it while the Porter was mid-port.
+
+**Limit of this run:** Tirion's sandbox cannot start `/bin/ps`, so it used a stand-in `ps` fed by each night process writing down its own command line. The kill, pid files, restart, rust-anything and cargo were real. Not yet run with the real `ps`: `REAL_PS=1 bash scratch/plug-e2e.sh`. `show` (tmux) and `proof` were not run.
+
+```
+(stand-in ps)
+copy: ~/Documents/POCs/MoonRust/scratch/plug-run-191154
+--- npm run plug
+█████████████████████████████████
+██  PULLING THE PLUG 19:12:06  ██
+█████████████████████████████████
+0 MoonRust processes left
+Press Enter to start the night again (npm run night)
+waiting for the next ledger line
+night 2026-12-19, ms attempt 1: back in 0.1 s
+PASS: resumed, nothing redone
+scratch/plug-e2e.sh: line 86: 80849 Killed: 9               npm run night > night.log 2>&1
+--- plug exit 0
+watchdog: night 2026-12-19: finished, 0 restarts
+--- ledger
+13:42:02 _watchdog shift-start a1 t1 started
+13:42:04 ms start a1 t1 done
+13:42:04 ms fetch a1 t1 done
+13:42:06 _watchdog shift-start a2 t1 started
+13:42:08 ms port-1 a1 t1 done
+13:42:24 ms verify-1 a1 t1 failed
+13:42:24 ms port-2 a2 t1 done
+13:42:25 ms verify-2 a2 t1 failed
+13:42:25 ms port-3 a3 t1 done
+13:42:25 ms verify-3 a3 t1 parked
+13:42:26 ms record a1 t1 parked
+13:42:26 _watchdog shift-exit a2 t1 finished
+--- porter-a1.log
+19:12:04 === try: time 2026-12-19T13:42:04.640Z, model gemini-3.6-flash, session porter-2026-12-19-ms-a1, new ===
+19:12:04 port.rs sha256 a8ea9abf21480f3b8cea9fe3681e802e1c2baa044907d9a7428935f999833ade
+19:12:04 tool: read_slice, index.ts
+19:12:04 tool: read_slice, port.rs
+19:12:04 tool: apply_patch, port.rs
+19:12:08 === try: time 2026-12-19T13:42:08.071Z, model gemini-3.6-flash, session porter-2026-12-19-ms-a1, resumed ===
+19:12:08 port.rs sha256 21b82f4eeff217dc2c5b69376bc17fe6472f006f1c39571f4c38c919481c7c0c
+19:12:08 tool: read_slice, index.ts
+19:12:08 tool: read_slice, port.rs
+19:12:08 tool: apply_patch, port.rs
+--- plug json
+{
+  "variant": "live-demo",
+  "ts": "2026-12-19T13:42:06.428Z",
+  "ledgerLines": 3,
+  "lastKey": "ms fetch 1 1",
+  "portSha256": "21b82f4eeff217dc2c5b69376bc17fe6472f006f1c39571f4c38c919481c7c0c",
+  "portLines": 37,
+  "night": "2026-12-19",
+  "unit": "ms",
+  "attempt": 1,
+  "sessionId": "porter-2026-12-19-ms-a1",
+  "pids": { "watchdog": 80879, "shift": 80882, "porter": 80918 },
+  "launchd": false,
+  "left": [],
+  "backSeconds": 0.1,
+  "pass": true,
+  "reasons": []
+}
+--- kill-test.jsonl lines: 1
+--- npm run watch -- --once --pane omega (first lines)
+MoonRust · waiting for a night · last night 2026-12-19: finished 19:12:26 (completed), ran 23s
+report reserve MISSING · STOP file no · restarts 1
+unit     step       attempt  try  model                    status
+ms       record     1        1    -                        parked
+ms: resumed at port-1, skipped 2 done steps
+```
 
 ## Running a build session
 

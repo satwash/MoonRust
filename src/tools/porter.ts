@@ -105,7 +105,7 @@ export interface PorterRun {
   home: PorterHome;
   pidFile: string;
   /** Where stderr is copied, live, and what to redact from it. */
-  log: { path: string; secrets: string[] };
+  log: { path: string; secrets: string[]; portSha?: string };
 }
 
 export interface PorterCall {

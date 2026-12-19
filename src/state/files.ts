@@ -1,5 +1,5 @@
 // File writes that survive kill -9, and the redaction of everything that goes under runs/.
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { appendFileSync, chmodSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname } from "node:path";
@@ -40,6 +40,12 @@ export function readIfExists(path: string): string | undefined {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
     throw error;
   }
+}
+
+/** The sha256 of a file's content, or undefined when there is no such file. */
+export function fileSha256(path: string): string | undefined {
+  const text = readIfExists(path);
+  return text === undefined ? undefined : createHash("sha256").update(text).digest("hex");
 }
 
 /** Writes to a temp file and renames it, so a reader sees the old content or the new, never half. */

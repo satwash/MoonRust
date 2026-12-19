@@ -57,6 +57,12 @@ describe("the Porter's log", () => {
     expect(lines[3]).toMatch(/session porter-n-ms-a, new ===$/);
   });
 
+  it("notes port.rs as the try found it, when given", () => {
+    const path = porterLogPath(tempDir(), 1);
+    openPorterLog({ path, model: "m1", sessionId: "s", secrets: [], portSha: "abc", now });
+    expect(readFileSync(path, "utf8").split("\n")[1]).toBe("23:04:05 port.rs sha256 abc");
+  });
+
   it("goes on when the log cannot be written, and says so once", () => {
     const folder = join(tempDir(), "ms");
     const error = vi.spyOn(console, "error").mockImplementation(() => {});

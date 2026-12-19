@@ -16,6 +16,8 @@ export interface PorterLogOptions {
   model: string;
   sessionId: string;
   secrets: string[];
+  /** port.rs as this try found it, for `npm run plug`. */
+  portSha?: string;
   now?: () => Date;
 }
 
@@ -31,7 +33,8 @@ const clock = (time: Date): string => time.toTimeString().slice(0, 8);
  * Writes the header of one try and returns the writer for its stderr. Only whole lines are written, so
  * a key split between two chunks is still found. A log that cannot be written never stops the Porter.
  */
-export function openPorterLog({ path, model, sessionId, secrets, now = () => new Date() }: PorterLogOptions): PorterLogWriter {
+export function openPorterLog(options: PorterLogOptions): PorterLogWriter {
+  const { path, model, sessionId, secrets, portSha, now = () => new Date() } = options;
   let broken = false;
   const append = (text: string): void => {
     if (broken) return;
@@ -55,6 +58,7 @@ export function openPorterLog({ path, model, sessionId, secrets, now = () => new
   // "resumed": an earlier try in this log used the same session.
   const state = before.includes(`, session ${sessionId}, `) ? "resumed" : "new";
   stamp([`=== try: time ${now().toISOString()}, model ${model}, session ${sessionId}, ${state} ===`]);
+  if (portSha !== undefined) stamp([`port.rs sha256 ${portSha}`]);
 
   let partial = "";
   return {

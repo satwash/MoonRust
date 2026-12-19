@@ -85,6 +85,15 @@ describe("watchdog", { timeout: 20_000 }, () => {
     expect(existsSync(join(runsDir, night, "shift.pid"))).toBe(false);
   });
 
+  it("records its own pid while it runs, for `npm run plug`", async () => {
+    const { root, runsDir, options } = project(
+      `writeFileSync(root + "/seen", readFileSync(root + "/runs/" + night + "/watchdog.pid", "utf8"));`,
+    );
+    const result = await runWatchdog(options);
+    expect(readFileSync(join(root, "seen"), "utf8")).toBe(`${process.pid}\n`);
+    expect(existsSync(join(runsDir, result.night as string, "watchdog.pid"))).toBe(false);
+  });
+
   it("leaves nothing the shift started running", async () => {
     const { options, childPid } = project(`background();`);
     await runWatchdog(options);

@@ -10,7 +10,7 @@ export function recordPid(pidFile: string, pid: number): void {
   writeRunFile(pidFile, `${pid}\n`);
 }
 
-function readPid(pidFile: string): number | undefined {
+export function readPid(pidFile: string): number | undefined {
   const pid = Number(readIfExists(pidFile)?.trim());
   // 0 and 1 would signal our own group or init.
   return Number.isInteger(pid) && pid > 1 && pid !== process.pid ? pid : undefined;

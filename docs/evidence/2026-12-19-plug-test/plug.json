@@ -1,0 +1,22 @@
+{
+  "variant": "live-demo",
+  "ts": "2026-12-19T13:45:40.050Z",
+  "ledgerLines": 3,
+  "lastKey": "ms fetch 1 1",
+  "portSha256": "21b82f4eeff217dc2c5b69376bc17fe6472f006f1c39571f4c38c919481c7c0c",
+  "portLines": 37,
+  "night": "2026-12-19",
+  "unit": "ms",
+  "attempt": 1,
+  "sessionId": "porter-2026-12-19-ms-a1",
+  "pids": {
+    "watchdog": 84351,
+    "shift": 84352,
+    "porter": 84380
+  },
+  "launchd": false,
+  "left": [],
+  "backSeconds": 0.1,
+  "pass": true,
+  "reasons": []
+}

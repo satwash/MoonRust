@@ -2,7 +2,7 @@
 // A stand-in for Tirion, so the pipeline runs without a model. Run the real `vercel/ms` unit with it:
 //
 //   source ../.toolchain/env.sh
-//   MOONRUST_PORTER_CMD=test/fake-porter.mjs node src/watchdog.ts
+//   MOONRUST_PORTER_CMD=test/fake-porter.mjs npm run night
 //
 // By itself it changes nothing and reports success, so the unit ends parked after 3 attempts. Tests
 // script it with $TIRION_HOME/fake-porter.json: a list of calls, the last one repeating. A call may

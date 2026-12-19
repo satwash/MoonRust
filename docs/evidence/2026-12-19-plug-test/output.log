@@ -1,0 +1,99 @@
+copy: ~/Documents/POCs/MoonRust/scratch/plug-run-191529
+--- npm run plug
+█████████████████████████████████
+██  PULLING THE PLUG 19:15:40  ██
+█████████████████████████████████
+0 MoonRust processes left
+Press Enter to start the night again (npm run night)
+waiting for the next ledger line
+.env not found. Continuing without it.
+night 2026-12-19, ms attempt 1: back in 0.1 s
+PASS: resumed, nothing redone
+~/Documents/POCs/MoonRust/scratch/plug-e2e.sh: line 86: 84328 Killed: 9               npm run night > night.log 2>&1
+--- plug exit 0
+watchdog: night 2026-12-19: finished, 0 restarts
+--- first night.log
+
+> moonrust@0.1.0 night
+> node --env-file-if-exists=.env "$PWD/src/watchdog.ts"
+
+.env not found. Continuing without it.
+--- ledger
+13:45:36 _watchdog shift-start a1 t1 started
+13:45:38 ms start a1 t1 done
+13:45:38 ms fetch a1 t1 done
+13:45:40 _watchdog shift-start a2 t1 started
+13:45:41 ms port-1 a1 t1 done
+13:45:58 ms verify-1 a1 t1 failed
+13:45:58 ms port-2 a2 t1 done
+13:45:59 ms verify-2 a2 t1 failed
+13:45:59 ms port-3 a3 t1 done
+13:46:00 ms verify-3 a3 t1 parked
+13:46:00 ms record a1 t1 parked
+13:46:00 _watchdog shift-exit a2 t1 finished
+--- porter-a1.log
+19:15:38 === try: time 2026-12-19T13:45:38.488Z, model gemini-3.6-flash, session porter-2026-12-19-ms-a1, new ===
+19:15:38 port.rs sha256 a8ea9abf21480f3b8cea9fe3681e802e1c2baa044907d9a7428935f999833ade
+19:15:38 tool: read_slice, index.ts
+19:15:38 tool: read_slice, port.rs
+19:15:38 tool: apply_patch, port.rs
+19:15:41 === try: time 2026-12-19T13:45:41.507Z, model gemini-3.6-flash, session porter-2026-12-19-ms-a1, resumed ===
+19:15:41 port.rs sha256 21b82f4eeff217dc2c5b69376bc17fe6472f006f1c39571f4c38c919481c7c0c
+19:15:41 tool: read_slice, index.ts
+19:15:41 tool: read_slice, port.rs
+19:15:41 tool: apply_patch, port.rs
+--- plug json
+{
+  "variant": "live-demo",
+  "ts": "2026-12-19T13:45:40.050Z",
+  "ledgerLines": 3,
+  "lastKey": "ms fetch 1 1",
+  "portSha256": "21b82f4eeff217dc2c5b69376bc17fe6472f006f1c39571f4c38c919481c7c0c",
+  "portLines": 37,
+  "night": "2026-12-19",
+  "unit": "ms",
+  "attempt": 1,
+  "sessionId": "porter-2026-12-19-ms-a1",
+  "pids": {
+    "watchdog": 84351,
+    "shift": 84352,
+    "porter": 84380
+  },
+  "launchd": false,
+  "left": [],
+  "backSeconds": 0.1,
+  "pass": true,
+  "reasons": []
+}
+--- kill-test.jsonl lines: 1
+--- npm run watch -- --once --pane omega
+MoonRust · waiting for a night · last night 2026-12-19: finished 19:16:00 (completed), ran 23s
+report reserve MISSING · STOP file no · restarts 1
+── OMEGA spine ──
+unit     step       attempt  try  model                    status
+ms       record     1        1    -                        parked
+ms: resumed at port-1, skipped 2 done steps
+19:15:38 ms checkpointed
+19:15:38 ms superstep.started
+19:15:38 ms step.started port-1
+19:15:41 ms started
+19:15:41 ms superstep.started
+19:15:41 ms step.started port-1
+19:15:41 ms step.finished port-1 succeeded
+19:15:41 ms checkpointed
+19:15:41 ms superstep.started
+19:15:41 ms step.started verify-1
+19:15:58 ms step.finished verify-1 succeeded
+19:15:58 ms checkpointed
+19:15:58 ms superstep.started
+19:15:58 ms step.started port-2
+19:15:58 ms step.finished port-2 succeeded
+19:15:58 ms checkpointed
+19:15:58 ms superstep.started
+19:15:58 ms step.started verify-2
+19:15:59 ms step.finished verify-2 succeeded
+19:15:59 ms checkpointed
+19:15:59 ms superstep.started
+19:15:59 ms step.started port-3
+19:15:59 ms step.finished port-3 succeeded
+19:15:59 ms checkpointed

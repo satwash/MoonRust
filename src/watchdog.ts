@@ -203,6 +203,20 @@ export async function runWatchdog(options: WatchdogOptions): Promise<WatchdogRes
     signal,
   };
   const night = context.night.night;
+  // For `npm run plug`, which only signals processes named in a pid file.
+  const pidFile = join(runsDir, night, "watchdog.pid");
+  recordPid(pidFile, process.pid);
+  try {
+    return await supervise(context);
+  } finally {
+    rmSync(pidFile, { force: true });
+  }
+}
+
+/** Runs shifts until one ends the night, or too many have crashed. */
+async function supervise(context: Context): Promise<WatchdogResult> {
+  const { runsDir } = context;
+  const night = context.night.night;
   for (let restarts = 0; ; restarts += 1) {
     const end = await launch(context);
     if (end === "finished" || end === "budget") {
