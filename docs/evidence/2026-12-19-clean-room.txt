@@ -1,0 +1,11 @@
+# Clean-room check: no rust-anything reference port is on disk. 2026-12-19 01:29 IST
+$ find ../.toolchain ~/.cargo ~/.npm -path "*real-world*" -name port.rs
+bfs: error: ~/.cargo: No such file or directory.
+bfs: error: ~/.npm: No such file or directory.
+(end of output)
+# searched root ../.toolchain          exists
+# searched root ~/.cargo               does not exist
+# searched root ~/.npm                 does not exist
+# extra: temp downloads, targets repo, Tirion homes (same filter)
+$ find <session temp dir> ../moonrust-targets ~/.tirion scratch -path "*real-world*" -name port.rs
+(end of output)

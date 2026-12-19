@@ -1,6 +1,6 @@
 # CLAUDE.md: Moonrust (working name)
 
-Read this first. Last updated 2026-12-19 (day 2, design approved by the owner). Paths are relative to the repo root.
+Read this first. Last updated 2026-12-19 (day 2, pre-build changes after the review of `cfd80e2`). Paths are relative to the repo root.
 
 **Who does what** (Tirion loads this file too): if you are **Tirion**, you write the product code; follow the prompt you were given and `docs/ARCHITECTURE.md`, and ignore the lines addressed to Claude. If you are **Claude**, you write prompts, config and docs, review Tirion's output, and do not write product code.
 
@@ -10,14 +10,13 @@ Hackathon entry for WeMakeDevs × Sonar × Future AGI "Night Shift". Closes **We
 
 Pitch: "Everyone wants to rewrite it in Rust. Moonrust tells you overnight whether it's worth it, with the speedup measured in your real app and proof that nothing changed." An Omega workflow profiles a repo, has Tirion port hot functions to Rust, proves behaviour with rust-anything, checks quality with SonarQube, measures speed, and writes a morning report.
 
-The full implementation prompt was pasted into chat on day 1 and is not saved as a file. This file holds its essentials.
-
 ## Hard rules
 
 - **Tirion writes all product code**: crew, agents, tool wrappers, demo apps, adapters, every `port.rs`. Claude writes only prompts, config, `docs/`, and throwaway diagnostics in `scratch/`. If about to hand-write product code, turn it into a Tirion prompt.
 - Log every Tirion session (prompt, files touched, outcome) in `docs/tirion-log.md`.
 - Remind the owner to screen-record important Tirion sessions (crew, demo apps, first rejected port).
 - **Ask before**: public repos, pushing to `main`, PRs, posting, spending money, sudo installs, deleting.
+- **Standing permission** (owner, 2026-12-19): commit and push to `main` after each build session and each Sonar round.
 - Personal accounts only. No employer code, credentials, mirrors or gateways. No personal details in requests to outside services. Secrets only in `.env` (git-ignored) and Actions secrets.
 - Never give Tirion or the crew the rust-anything reference `src/port.rs` files, never copy them, and do not read them.
 - Never install from the `@omega` npm scope. Use `@future-agi/*`.
@@ -63,18 +62,37 @@ Full contract: `docs/ARCHITECTURE.md`. It replaces the many-agent crew in the or
 
 - Day 1: checks, toolchain, `rust-anything selftest` (each language: 15 planted cheats caught, 0 uncaught, 1 known gap: extra printed output passes), `vercel/ms` recorded, Omega recipes pass. Committed `d792740`.
 - Day 2, committed and pushed as `1854b21`: `ms` moved to the targets repo, `scratch/` untracked, config and pinned dependencies, design and build prompts.
-- Day 2 after review (**check `git status`; may be uncommitted**): licence, CI + Sonar workflow, Sonar-fix prompt, guard/env/state fixes, checks of Omega conditional edges, per-unit journals, `--prompt @file` and the Porter sandbox.
+- Day 2 after review, committed and pushed as `cfd80e2` (first CI run passed; typecheck, tests and Sonar scan skip until there is code): licence, CI + Sonar workflow, Sonar-fix prompt, guard/env/state fixes, checks of Omega conditional edges, per-unit journals, `--prompt @file` and the Porter sandbox.
 
 ## Status and next step
 
-**Blocked on a model for Tirion.** Next: `prompts/build/01-spine.md` (commands in `docs/tirion-log.md`), then a Sonar round, then 02, 03, 04 the same way, then the live `ms` run and a real `kill -9` during the Tirion step.
+**Open problem (2026-12-19): no dependable model for Tirion.** The owner's Gemini key is in `.env` and works, but in one test with a one-line prompt:
+
+| Model | Result |
+| --- | --- |
+| `gemini-3.8-flash` (set in `config/porter-tirion-settings.toml`) | timed out twice (40 s, 50 s), then 503 "high demand" |
+| `gemini-3.7-flash`, `gemini-3.5-flash` | 503 "high demand" |
+| `gemini-3.6-flash` | answered after 38 s |
+| `gemini-3.5-flash-lite` | answered in 1 s |
+| `gemini-4-carbon`, `gemini-pro-latest` | 429 quota exceeded |
+| `gemini-4-argon` | 404, closed to new users |
+
+- 503s may pass; test again before a run, and set the Porter to a model that answers.
+- Proposed: run the build sessions on `claude_code` (**waiting for the owner's yes**) and keep Gemini for the Porter. `claude_code` shares the Claude Pro limits with Claude Code, so a limit can pause both.
+- AI Studio refused to create a project ("The request is suspicious") while the owner was making the key.
+- **Build time is unknown**: no real build has run. Time build 01 and use it to judge 02-04 against the Sunday night run.
+
+Next: `prompts/build/01-spine.md` (commands in `docs/tirion-log.md`), then a Sonar round, then 02, 03, 04 the same way, then the live `ms` run and a real `kill -9` during the Tirion step.
 
 Waiting on the owner:
 
-- A model: a `GEMINI_API_KEY` in `.env`, or an explicit yes to `claude_code` for daytime build sessions (**not approved yet**). The Porter needs the Gemini key.
-- SonarQube Cloud: organization and project key for `sonar-project.properties`, `SONAR_TOKEN` as a GitHub secret, Automatic Analysis turned off. Ask on Discord what the event's quality gate is.
-- Permission to commit and push to `main` after each build session (Sonar only sees pushed code).
-- Plug the Mac in for night runs.
+- Yes or no on `claude_code` for build sessions.
+- Plug the Mac in (it was on battery) and start screen recording.
+- SonarQube Cloud: project imported (organization `satwash`, key `satwash_MoonRust`, gate "Sonar way"). The owner reports `SONAR_TOKEN` added and Automatic Analysis off; the first scan will confirm it. Ask on Discord what the event's quality gate is.
+- Before build 02: add the SonarQube loop to the night workflow? Give `verify-n` its own `CARGO_HOME` and target folder (the Porter can write to both)?
+- `gh auth login`, needed before creating `moonrust-targets`.
+
+**This evening (2026-12-19), ask the owner before creating the public `moonrust-targets` repo.** Planned: MIT NOTICE for `vercel/ms`; Sonar sources = the Rust crates and our adapters; CI with a Clippy report and Rust lcov.
 
 Remind the owner to **start screen recording** before each build session.
 
@@ -96,7 +114,8 @@ Remind the owner to **start screen recording** before each build session.
 - SonarQube Cloud analyses Rust. Clippy and coverage reports need CI-based analysis (`sonar.rust.clippyReport.reportPaths`, `sonar.rust.lcov.reportPaths`), with Automatic Analysis off.
 - Rules: public repo with open-source licence and README; README lists other AI tools used (include Claude Code) and Tirion is the main one; event's SonarQube gate passing on `main`, not weakened; ≥ 6 h unattended **untouched**; pull-the-plug resumes without redoing finished work (judges may run it for top finalists); video ≤ 3 min; feedback form.
 - Run the kill test separately from the qualifying 6-hour run.
-- Omega re-runs the in-flight step after a kill and warns without a durable tool journal: use `fileWorkflowToolJournal` and idempotent steps.
+- Event pages read 2026-12-19 (wemakedevs.org/hackathons/nightshift, `/rules`, `/resources`). Overview tiers: Good = built with Tirion and runs on Omega; Better = Omega also reads SonarQube results; **Best = Omega hands every change to Tirion and merges nothing until SonarQube passes it**. Video must show Tirion, the agents running and pull-the-plug. No model credits are offered. Answering an agent during the 6 h run counts as touching it. Best Morning Report is a separate bonus. The gate is not named.
+- Omega re-runs the in-flight step after a kill. Turn on the durable tool journal with `OMEGA_TOOL_JOURNAL_DIR` (`fileWorkflowToolJournal` is not exported) and mark every tool idempotent.
 - Tirion headless flags: `--prompt -` (stdin) or `--prompt @file`, `--format result-json`, `--max-model-requests`, `--timeout`, `--session-id` + `--resume-existing`, `--access manual|workspace|auto|full`, `--allow-tool`, `--deny-tool`. A fixed session ID per unit and attempt lets a killed port resume.
 - Tirion has web tools on by default: hide them for the Porter (`[tools] hide_from_agent = ["websearch","webfetch"]`).
 
@@ -131,7 +150,7 @@ Clean room: reuse target, commit, `inputs.jsonl`, method and published numbers; 
 
 **Outputs**: `runs/<date>/MORNING_REPORT.md` (also the PR body: verdicts, app before/after, revert check, break-even, judge rejections, needs-you, honesty) and `dashboard.html`.
 
-**Repos**: this one (submission: `src/`, `bin/`, `runs/`, `reports/`, `test/`, `docs/`) and `moonrust-targets` (ported code, demo apps, `rust/audit.jsonl`, NOTICE and licences, gate + Sonar CI). Not created yet.
+**Repos**: this one (submission: `src/`, `bin/`, `runs/`, `reports/`, `test/`, `docs/`) and `moonrust-targets` (ported code, demo apps, `rust/audit.jsonl`, NOTICE and licences, gate + Sonar CI). `moonrust-targets` exists only as the local repo `../moonrust-targets`; its public GitHub repo is not created.
 
 **Experiments**: E1 can the crew cheat, E2 judge funnel, E3 pull the plug ×20, E4 our port vs reference, E5 predicted vs measured, E6 fair vs unfair, E7 reversibility, E8 cost per verified unit.
 

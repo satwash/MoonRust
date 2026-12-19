@@ -17,7 +17,7 @@ rust-anything build {{crateDir}}
 rust-anything diff {{crateDir}} --json
 ```
 
-Use no other rust-anything commands or flags. The pipeline verifies again after you finish, and its result is the one that counts.
+Use no other rust-anything commands or flags: the `rust-anything` on your `PATH` refuses and logs anything else. Do not call another copy of it, and do not create `.cargo/` or `rust-toolchain` files. The pipeline verifies again after you finish, and its result is the one that counts.
 
 The port is rejected if it: contains recorded outputs as literals or lookup tables; reads the recording or runs the original; starts a process or prints output; uses `unsafe`; uses `allow(` or `#[expect(`; panics or unwraps where the original throws; or is more than 3 times the original's size plus 50 lines. It is also checked on fresh inputs that are not in the recording, so implement the behaviour, not the cases.
 
