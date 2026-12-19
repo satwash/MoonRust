@@ -1,0 +1,73 @@
+start 2026-12-19 12:20:11
+tirion: session sess_abf3c04d5e7b0e3d
+tool: read_slice
+tool: shell, ls -la . .github/workflows src test config prompts prompts/build docs docs/evidence; git status --short; git log --oneline | head -5
+tool: read_slice
+tool: shell, source ../.toolchain/env.sh; node --version; npm --version; which rust-anything cargo; ls ../moonrust-targets ../moonrust-targets/ts/ms ../moonrust-targets/ts/ms/rust/index-rs ../moonrust-targets/ts/ms/rust/index-rs/.rust-anything ../moonrust-targets/ts/ms/rust/index-rs/src; rust-anything --help 2>&1 | head -80; ls node_modules node_modules/@future-agi node_modules/@types
+tool: shell, source ../.toolchain/env.sh; C=../moonrust-targets/ts/ms/rust/index-rs; cat $C/Cargo.toml $C/rust-anything.json; ls $C/src $C/.rust-anything; for c in build diff gate bench; do echo "== $c"; rust-anything $c --help 2>&1 | head -60; done; cat ../moonrust-targets/.gitignore 2>/dev/null; git -C ../moonrust-targets status --short | head
+tool: shell, cd ../moonrust-targets && find ts/ms -name node_modules -prune -o \( -name target -o -name .rust-anything -o -name '*.node' -o -name .git -o -name .cargo -o -name 'rust-toolchain*' -o -type l \) -print -prune; find ts/ms -name node_modules -prune -o -type f -print | grep -c .; ls -a ts/ms ts/ms/rust ts/ms/rust/index-rs; ls /bin/ps
+tool: write_file, src/config.ts
+tool: write_file, src/state/files.ts
+tool: write_file, src/state/night.ts
+tool: write_file, src/state/ledger.ts
+tool: write_file, src/tools/rustAnything.ts
+tool: write_file, src/tools/cargoToml.ts
+tool: write_file, src/tools/guard.ts
+tool: write_file, src/tools/processes.ts
+tool: write_file, src/tools/porterWrapper.ts
+tool: write_file, src/watchdog.ts
+tool: apply_patch, .gitignore
+tool: shell, source ../.toolchain/env.sh && npm run typecheck
+tool: write_file, test/helpers.ts
+tool: write_file, test/config.test.ts
+tool: write_file, test/files.test.ts
+tool: write_file, test/night.test.ts
+tool: write_file, test/ledger.test.ts
+tool: write_file, test/rustAnything.test.ts
+tool: write_file, test/cargoToml.test.ts
+tool: write_file, test/guard.test.ts
+tool: write_file, test/processes.test.ts
+tool: write_file, test/porterWrapper.test.ts
+tool: write_file, test/watchdog.test.ts
+tool: shell, source ../.toolchain/env.sh && npm run typecheck && npm run coverage 2>&1
+tool: shell, source ../.toolchain/env.sh && npm run typecheck && npm run coverage 2>&1, failed: exit 1
+tool: shell, ls -l /bin/ps; /bin/ps -ww -o command= -p $$; echo "exit=$?"
+tool: apply_patch, src/tools/processes.ts
+permission: shell, allowed once without asking
+tool: shell, source ../.toolchain/env.sh && npm run typecheck && npm run coverage 2>&1
+tool: apply_patch, src/watchdog.ts
+permission: shell, allowed once without asking
+tool: shell, source ../.toolchain/env.sh && npm run typecheck && npm run coverage 2>&1
+tool: shell, source ../.toolchain/env.sh && node --input-type=module -e ' import { loadConfig } from "./src/config.ts"; import { takeSnapshot, checkChanges, checkBuildConfig } from "./src/tools/guard.ts"; await import("./src/tools/rustAnything.ts"); await import("./src/tools/porterWrapper.ts"); const config = loadConfig("moonrust.config.json"); const [unit] = config.units; const repoDir = `${config.targetsDir}/${unit.repo}`; const target = { repoDir, crate: unit.crate }; const cargoHome = process.env.CARGO_HOME; const snapshot = takeSnapshot(target, cargoHome); console.log("files watched", Object.keys(snapshot.files).length, "changes", checkChanges(snapshot, target)); console.log("build config", checkBuildConfig({ targetsDir: config.targetsDir, crateDir: `${repoDir}/${unit.crate}`, cargoHome, sn …[cut]
+Build 1 is done: `npm run typecheck` passes, and `npm run coverage` passes with 160 of 160 tests and 99.2% line coverage.
+
+The tests had to run outside the sandbox, which policy allowed without a prompt, because macOS's sandbox won't start `/bin/ps`. I haven't run them on Linux, and I haven't run a Sonar scan. Nothing is committed, and the changes that were already staged are as they were.
+
+**Files**
+- **Source:**
+  - `src/config.ts`, `src/watchdog.ts`
+  - `src/state/`: `files.ts`, `night.ts`, `ledger.ts`
+  - `src/tools/`: `rustAnything.ts`, `guard.ts`, `cargoToml.ts` (reads enough TOML for the `[dependencies]` rule), `processes.ts`, `porterWrapper.ts`
+- **Tests:** `test/helpers.ts`, plus `*.test.ts` for `config`, `files`, `night`, `ledger`, `rustAnything`, `cargoToml`, `guard`, `processes`, `porterWrapper` and `watchdog`
+- **Edited:** `.gitignore`, to ignore `runs/**/*.tmp`
+- **Dependencies:** none added
+
+On the real `ms` unit, a fresh guard snapshot watches 45 files and reports no violations. `npm run night` stops with "src/shift.ts does not exist yet" until build 2.
+
+**Where I departed from the architecture, or it was silent**
+- **Old unfinished nights:** if a night's budget is already spent, it is marked finished instead of resumed. Otherwise it would swallow the next evening's run.
+- **Night files:** the start time is in `runs/<night>/night.json` and the finished marker is `finished.json`.
+- **Stuck steps:** stopping one counts as one of the 3 restarts.
+- **Heartbeat:** `unit` and `step` name the last finished step, and `elapsedSeconds` counts from it.
+- **Build 2 contract:**
+  - The shift starts as `node src/shift.ts --night <id>` and exits 0 when done.
+  - It should check `STOP` between steps. The watchdog's fallback stops it after the next finished step.
+  - Ledger lines written mid-step must have status `retry` or `switch`.
+
+**Gaps to fix in the design**
+1. **Unsandboxed code through `[dependencies]`:** the Porter may add a `path` dependency pointing into the ignored `target/` folder. Its `build.rs` would then run during `verify-n`, outside the Porter's sandbox. I suggest the guard reject `path` and `git` dependencies.
+2. **Guard scope:** as specified, it compares only the unit's repo (`ts/ms`). Edits elsewhere in `moonrust-targets` go unnoticed, apart from the build-config files it checks for.
+3. **No report after a budget cut-off:** the watchdog stops the shift, and the report is the shift's last step. Build 3 should handle this.
+tirion: Waiting for the memory pass to end; ctrl+c stops waiting and closes the session
+tirion: completed in 8m 01s, 36 tool calls, 39 files, claude-sonnet-5-5, 798,645 input and 77,568 output tokens, $1.33, session sess_abf3c04d5e7b0e3d
+end 2026-12-19 12:28:14 exit=0

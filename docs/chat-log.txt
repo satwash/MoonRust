@@ -2451,3 +2451,72 @@ lets do the pull the plug at porting stage only the rules didnt say that it was 
 ===== Claude Code · 2026-12-19 15:48 =====
 
 Agreed on the plug: the rules ask for a stop mid-job and a resume, and don't say it has to happen at night. Before answering your second question, I'm checking what the fuzzing tool can actually do.
+
+**Pull-the-plug now happens only while Tirion is porting.** It's a separate test you run by day and record, and it doesn't need launchd. The real night has no timed plug. I updated the 03b prompt and `CLAUDE.md`, and pushed both.
+
+**If the porting finishes in 1-2 hours, the agent does nothing for the rest of the night.** As built today, the run just ends, and that fails the 6-hour rule. Fuzzing to fill the time is on my Sunday schedule, but none of the build prompts includes it.
+
+What I propose for the remaining hours:
+
+| Work | Uses a model? |
+|---|---|
+| Fuzz each finished port: feed the original and the Rust version new inputs and compare the results | No |
+| If they differ, send that input back to Tirion to fix, then check again | Yes |
+| Benchmark again on the fixed code | No |
+| Port more targets (`colorsys`, `difflib`) | Yes |
+| SonarQube loop: send its findings back to Tirion | Yes |
+
+It stops when the night's time budget ends, with no sleeping to pad the hours.
+
+- **Little agent work:** if fuzzing finds no differences, much of the night is just computer checking. The extra targets and the SonarQube loop give Tirion real work.
+- **Nothing to fuzz:** fuzzing needs a port that passes. We haven't done a real Gemini port yet, and the free key was slow in testing, so we should try one soon.
+- **Untested:** the fuzz tool has a run-for-this-long option, but I haven't tried it on `ms`.
+
+I'd add this as its own build, 03c, straight after build 03 and ahead of the 03b viewer work, because the Sunday night run depends on it. Build 03 can go unrecorded.
+
+Should I write the 03c prompt and start build 03 now (a Tirion session on your Claude plan, then commit and push to `main`)?
+
+===== Owner · 2026-12-19 15:52 =====
+
+ok you can add and what about the evidance collection? you are going to collect them by your own?
+
+===== Claude Code · 2026-12-19 15:52 =====
+
+I'm taking your "ok" as a yes to both, so I'll add 03c and start build 03. Tell me if you only meant the first. Checking the setup first, then I'll answer the evidence question.
+
+While Tirion builds, I'll try the fuzz tool on a throwaway copy of `ms`, so the 03c prompt rests on what it really prints.
+
+**Build 03 is running, and I've written the 03c prompt** ([03c-fill-the-night.md](MoonRust/prompts/build/03c-fill-the-night.md)). It covers fuzzing, fixing what differs, benchmarking again and retrying after model errors. The SonarQube loop and the extra targets from my table are **not** in it; they're separate steps still to do.
+
+**The evidence is mostly collected by scripts, not by me.** I'm not needed during the night.
+
+| Who | What | Ready? |
+|---|---|---|
+| The run itself | Step-by-step ledger, heartbeat, model check log | Yes |
+| The run itself | Morning report | Build 03, running now |
+| The run itself | Live Tirion and Omega logs, a screenshot every minute, time-lapse, proof check, plug result, video clips in one folder | Not yet, build 03b |
+| Me | Tirion session log, SonarQube results, chat log, checking the numbers, commit and push | Ongoing |
+| You | Everything below | |
+
+**Your part:**
+- **Once:** allow Screen Recording for your terminal app in System Settings, or the screenshots and clips won't work.
+- **Before the night:** charger in (the Mac was on battery just now), lid open, screen set never to turn off, private apps closed because screenshots capture the whole screen, then run one command.
+- **Afterwards:** check the images and clips before anything goes public, then edit and upload the video and fill in the feedback form.
+
+If you want your 30-second clip of Tirion writing code, you can record now with [build-03.log](MoonRust/scratch/build-03.log) open. When the build finishes, I'll run the tests and the SonarQube round.
+
+The screen view needs `tmux` and joining the clips needs `ffmpeg`, and neither is installed.
+
+Should I download and install `tmux` and `ffmpeg` into the project's `.toolchain` folder (no sudo, nothing system-wide)?
+
+You've hit your 5-hour limit · resets 4:40pm (Asia/Calcutta)
+
+===== Owner · 2026-12-19 18:13 =====
+
+i think the above step was not completed as tokens were exusted. you taking all evidance right?
+
+===== Claude Code · 2026-12-19 18:13 =====
+
+Checking the build log and the code itself before answering.
+
+It's 18:14 now, so the allowance has reset. I'll save the session logs into the repo first, then restart build 03 in the same Tirion session.

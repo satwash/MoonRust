@@ -1,0 +1,49 @@
+start 2026-12-19 13:16:14
+tirion: session sess_13eb592ad8e6c94c
+tool: read_slice
+tool: shell, git status --short && git log --oneline | head -8 && ls -R src test config scratch | head -80
+tool: shell, ls -R src test && wc -l src/*.ts src/**/*.ts test/*.ts 2>/dev/null; ls scratch/sonar; tail -c 600 scratch/build-02b.log
+tool: grep, timeoutSeconds|providerBackoffSeconds|DS_Store|provider retry
+tool: read_slice
+tool: shell, cat scratch/sonar/gate.json scratch/sonar/issues.json scratch/sonar/hotspots.json; echo; ls -la scratch/sonar; git remote -v
+tool: read_slice
+tool: shell, cat package.json vitest.config.ts sonar-project.properties; sed -n '1,200p' docs/tirion-log.md; grep -n "Porter\|porterArgs" src/watchdog.ts | head -20
+tool: apply_patch, src/config.ts
+tool: shell, npm run typecheck && npm run coverage
+warning: Access: The command reported a permission failure, but its exact target or producing directory is unresolved. The attempt may have completed other work. Prepare only the remaining operation and declare its exact required access before running it. The command may already have made partial changes. Prepare only the remaining operation and request its exact access before running it.
+warning: Access: The sandbox may have blocked `npm run typecheck && npm run coverage`, and nobody could be asked in this run, so it stayed confined.
+tool: shell, npm run typecheck && npm run coverage, failed: exit 1
+Both fixes are in and all four SonarQube findings are fixed in code, with nothing suppressed. `npm run typecheck` passes. `npm run coverage` ran 272 tests: 268 passed and 4 failed with `spawnSync /bin/ps EPERM`, as the Sonar prompt expected in this sandbox. I didn't change or skip them.
+
+**The two fixes**
+- **Silent model:** `porter.firstReplySeconds` (180) is in the config and its loader. With no `tool:` line by then, Tirion is stopped and the call counts as a provider error. A run that has made a tool call isn't affected. Tests cover both cases with the fake Porter and a 2 s limit.
+- **`.DS_Store`:** the guard ignores it except inside a crate's `src/`, with tests for both sides.
+
+**Failed tests**
+- `test/processes.test.ts`:
+  - "stops a recorded process and its whole group"
+  - "kills what ignores SIGTERM"
+  - "leaves a process alone whose command line does not carry the id"
+- `test/watchdog.test.ts`:
+  - "stops the orphan shift and Porter of its night first, and nothing else"
+
+**SonarQube findings**
+
+| Key | Rule | File | Status | Why |
+| --- | --- | --- | --- | --- |
+| `AaKNQrMNv2QS2ug_6PV9` | `typescript:S8786` | `src/tools/cargoToml.ts` | fixed | Table headers are now unwrapped by slicing off the brackets, not with the backtracking regex. |
+| `AaKNQrMNv2QS2ug_6PV-` | `typescript:S2871` | `src/tools/cargoToml.ts` | fixed | The sort uses `localeCompare` with a fixed locale. |
+| `AaKNQrMNv2QS2ug_6PV_` | `typescript:S2871` | `src/tools/cargoToml.ts` | fixed | Same comparator. |
+| `AaKNQrNxv2QS2ug_6PWA` | `tssecurity:S8707` | `src/tools/porterHook.ts` | fixed | The hook no longer takes a path argument; it reads `porter-hook.json` next to itself. |
+
+**Totals:** 4 open before, 4 fixed, 0 left. There were no hotspots. SonarQube hasn't re-analysed the code, so the gate still shows its old failing result.
+
+The S8707 fix changed one existing hook test: "exits 2 without its settings argument" now checks for a missing settings file instead.
+
+**Assumptions**
+- A "crate's `src/`" is a `src/` folder next to a `Cargo.toml`. A `.DS_Store` in the original's `ts/ms/src/` is therefore ignored.
+- One in the unit's own `src/port/` is still allowed, because the Porter may edit anything there.
+- I didn't commit or push, since neither prompt asked for it. I also left `docs/tirion-log.md` for Claude to fill in.
+tirion: Waiting for the memory pass to end; ctrl+c stops waiting and closes the session
+tirion: completed in 2m 20s, 10 tool calls, 1 failed, 17 files, claude-sonnet-5-5, 342,093 input and 16,194 output tokens, $0.55, session sess_13eb592ad8e6c94c
+end 2026-12-19 13:18:37 exit=0
