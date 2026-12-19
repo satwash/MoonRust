@@ -1,5 +1,5 @@
 # Tirion user settings for the Porter. The spine copies this into a private TIRION_HOME. No secrets here:
-# the key comes from the GEMINI_API_KEY env var. The fallback run adds `--config-set fallback`.
+# the key comes from the GEMINI_API_KEY env var. The fallback run adds `--build-base-model` with porter-fallback's model.
 
 [provider_profiles.porter]
 service = "google"
@@ -15,9 +15,6 @@ base_model = "gemini-3.5-flash-lite"
 
 [roles]
 build = "porter"
-
-[config_sets.fallback.roles]
-build = "porter-fallback"
 
 [tools]
 hide_from_agent = ["websearch", "webfetch"]

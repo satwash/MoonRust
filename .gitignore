@@ -6,6 +6,7 @@ target/
 scratch/
 coverage/
 .porter-home/
+.verify-home/
 runs/*/*/journal/
 runs/*/*/checkpoint.json
 runs/*/*/porter.pid

@@ -16,3 +16,15 @@ A fake local model made each tool call in a throwaway git repo and tried to writ
 - Hook input: `tool_name` is `Bash` (`command`, `sandbox_permissions`, `sandbox_write_paths`), `Write` (`file_path`; also used for patches), `Edit` (`file_path`, a delete), `read_slice` (`path`), `Grep` (`path`), `Glob`. `then_run` arrives as its own `Bash` call.
 
 Seen in a real run too: in build 01 Tirion's model asked to run the tests outside the sandbox (for `/bin/ps`) and was allowed without a prompt.
+
+## Appendix: provider errors and model switching (same day, fake model server)
+
+| Case | What Tirion 0.5.0.983 did |
+| --- | --- |
+| Always 503 or 429 | Retries by itself, at first with no wait: 24 requests in 50 s, still going. Each prints `tirion: provider retry <n>, <kind>, retrying …` on stderr |
+| 503 until `--timeout 20` | `outcome.status` `cancelled`, `exit_code` 143; `error` says the limit ended it "while the provider was being retried" and quotes the last refusal |
+| Empty reply | 6 requests, then `outcome` `incomplete`, reason `recovery_exhausted`, exit 1 |
+| Resumed session with `--config-set fallback` | **Model not changed** |
+| Resumed session with `--build-base-model <m>` | Model changed |
+
+Not tested: whether Tirion ever gives up on 503 by itself, or a request that never answers.

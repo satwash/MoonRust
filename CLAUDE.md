@@ -72,15 +72,18 @@ Free-key test (one-line prompt, 2026-12-19): 3.6-flash answered in 38 s; 3.5-fla
 
 **Done 2026-12-19**: build 01 (Tirion, 8m, `19adc58`) and Sonar round 1 (`e6748b6`). 160 tests; gate "Sonar way" OK, 0 open issues. CI confirms `SONAR_TOKEN` works.
 
-**Next**: build 02, a Sonar round, 03, 04 the same way, then the live `ms` run and a real `kill -9` during the Tirion step.
+**Now**: build 02 (`scratch/build-02.log`), then review, the real `ms` run with the fake Porter, a Sonar round, 03, 04, and the live run.
 
-**Headless Tirion can leave its sandbox** (`docs/evidence/2026-12-19-sandbox-escape.md`). Build sessions now run with `--access auto` and a reviewer that approves nothing (stops escalation only, not outside writes). The Porter needs the hook in build 02.
+**Order (owner, 2026-12-19)**: pull-the-plug test first, by day and recorded; then the overnight run, untouched. The 6 h run needs the fuzz rounds (not in builds 01-04), or it ends early.
 
-Waiting on the owner, before build 02:
+**Approved by the owner 2026-12-19**: guard the whole targets repo and reject `path`/`git`/`registry` dependencies; isolated verify (`.verify-home/`); SonarQube step as build 6 after 04; report gets the Omega graph, a who-did-what tree and a restart table (build 03).
 
-- Guard: reject `path`/`git` dependencies? Compare the whole targets repo, not only the unit's? (both raised by Tirion)
-- Add the SonarQube loop to the night workflow? Give `verify-n` its own `CARGO_HOME` and target folder?
+**Headless Tirion can leave its sandbox** (`docs/evidence/2026-12-19-sandbox-escape.md`). Build sessions run with `--access auto` and a reviewer that approves nothing (stops escalation only, not outside writes). The Porter gets a hook in build 02.
+
+Waiting on the owner:
+
 - Later: `gh auth login` before creating `moonrust-targets`; ask on Discord what the event's quality gate is.
+- **Remind them to record** before the build 03 or 04 session (one clip of Tirion writing code) and before the pull-the-plug test.
 
 **This evening (2026-12-19), ask the owner before creating the public `moonrust-targets` repo.** Planned: MIT NOTICE for `vercel/ms`; Sonar sources = the Rust crates and our adapters; CI with a Clippy report and Rust lcov.
 

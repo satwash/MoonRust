@@ -28,7 +28,9 @@ watchdog (rules, no model): supervises the shift process
 HTTP 503, 429 or any 5xx, a model request that times out, and an empty response are **not attempt failures**.
 
 - `port-n` retries the same attempt (same session id, full task) after `providerBackoffSeconds` (30, 60, 120).
-- Then it does the same on `porter-fallback` (`--config-set fallback`).
+- Then it does the same on `porter-fallback`, switched with `--build-base-model <porter.fallbackModel>` (`--config-set` does not change the model of a resumed session).
+- Tirion retries 503 and 429 by itself, fast and for as long as it may. So the Porter watches stderr and **stops Tirion after 5 `provider retry` lines with no `tool:` line between them**; that counts as one provider error.
+- Recognise a provider error from: that stop; `error` in the result naming the provider's refusal (`cancelled` or `failed`); or `incomplete` with `recovery_exhausted` and no tool calls (empty reply).
 - Every retry and the model switch get their own ledger line.
 - If every call fails, the unit's verdict is **`BLOCKED (provider)`** with the error text as evidence. No Shift Lead, no more model calls for that unit. The night goes on with CPU-only steps (bench on passed units; fuzz once it exists). Units not yet started still try: the provider may be back.
 - A run that reaches `--timeout` or `--max-model-requests` after the model had been answering is an ordinary attempt.
@@ -110,7 +112,7 @@ Kill a recorded PID only if its command line carries this night id or session id
 
 - rust-anything commands and flags come from the allow and forbid lists in `moonrust.config.json`.
 - The verify and bench steps run the real `rust-anything` by absolute path, never the Porter's wrapper.
-- The Porter may change only `src/port.rs`, `src/port/**`, `Cargo.lock`, and the `[dependencies]` table of `Cargo.toml`. Build outputs (`target/`, `*.node`, `.rust-anything/`) and `rust/audit.jsonl` (`gate` appends to it) are ignored. Every other file in the unit's repo (skip `node_modules/`) is compared with a snapshot taken before `port-n` first starts Tirion (`runs/<night>/<unit>/baseline-<n>.json`). A rerun after a kill reuses that snapshot, so an edit made before the kill is still caught.
+- The Porter may change only `src/port.rs`, `src/port/**`, `Cargo.lock`, and the `[dependencies]` table of `Cargo.toml`, where no `path`, `git` or `registry` source may appear that was not in the snapshot (such a crate's `build.rs` would run during verify, outside the Porter's sandbox). Build outputs (`target/`, `*.node`, `.rust-anything/`) and each repo's `rust/audit.jsonl` (`gate` appends to it) are ignored. Every other file in the **whole targets repo**, other units included (skip `node_modules/`), is compared with a snapshot taken before `port-n` first starts Tirion (`runs/<night>/<unit>/baseline-<n>.json`). A rerun after a kill reuses that snapshot, so an edit made before the kill is still caught.
 - The snapshot also holds these files of the unit's crate, although most of them live in the ignored `.rust-anything/`. Changing, creating or deleting one is a violation:
 
   | File | rust-anything 6.1.0 keeps there |
@@ -121,6 +123,7 @@ Kill a recorded PID only if its command line carries this night id or session id
   | `.rust-anything/last-gate.json` | the last gate result; without it a deleted `tests.json` looks like a fresh clone |
 
   A passing `gate` rewrites the last two. That happens in `verify-n`, after the comparison, and each `port-n` takes its own snapshot.
+- **Verify is isolated**: `fetch`, `verify-n` and `bench` run with their own `CARGO_HOME` (`.verify-home/cargo`) and `CARGO_TARGET_DIR` (`.verify-home/target/<unit>`), outside the targets repo, which the Porter cannot write. `fetch` fills both cargo homes: the Porter's and verify's.
 - **Build config** (checked before each `verify-n`; a hit parks the unit): no `.cargo/config*` or `rust-toolchain*` in any folder from the crate up to the targets repo root, and `$CARGO_HOME/config*` unchanged since the `port-n` snapshot (appearing counts). Folders above the targets repo are not checked: the hook and the sandbox keep the Porter from writing there.
 - **Porter hook** (the boundary for the Porter's tools): the Porter runs with `--hooks-config` naming a `PreToolUse` hook, matcher `*`, that code writes to `.porter-home/` before each run. It exits 2, and logs the refusal, for: a `Bash` call with `sandbox_permissions` other than `use_default`, or with `sandbox_write_paths`; `Write` or `Edit` on anything but `src/port.rs`, `src/port/**`, `Cargo.toml` and `Cargo.lock` of this unit's crate (resolved paths); `read_slice`, `Grep` or `Glob` outside the targets repo; any other tool name; and **any error of its own**. Its command ends `|| exit 2`. If a run made tool calls but the hook logged none, the unit is parked.
 - Second layer: the Porter runs with `--access auto --no-subagents`, and its settings let Auto's reviewer approve nothing.
@@ -135,6 +138,10 @@ Kill a recorded PID only if its command line carries this night id or session id
 - **Shift Lead**: above.
 - Shift Lead and Reporter use `watchmen.model` (`gemini-3.5-flash-lite`).
 - **Reporter** (`agentStep`): once, no tools, reads the ledger. Code renders every number; the Reporter writes a short summary. A number in its text that is not in the ledger rejects the summary. The report renders without it.
+
+## SonarQube step (build 6, after build 4; not designed yet)
+
+Owner approved 2026-12-19: the night workflow reads SonarQube findings for the ports, hands each back to Tirion, and merges nothing until the quality gate passes.
 
 ## Later (Sunday)
 
