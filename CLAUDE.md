@@ -75,7 +75,9 @@ Free-key test (one-line prompt, 2026-12-19): 3.6-flash answered in 38 s; 3.5-fla
 
 **Done**: builds 01, 02 and 2b, each with a Sonar round; gate "Sonar way" OK, 0 open issues, 272 tests, head `84b69ca`. The real `ms` unit runs end to end with the stand-in Porter (`docs/evidence/2026-12-19-standin-run/`). The real Tirion obeys the Porter hook (checked with a fake model).
 
-**Next**: build 03 (remind the owner to record), Sonar round, 04, then the live `ms` run with Gemini. `gemini-3.6-flash` did not answer within 60 s at the last check.
+**Next**: build 03 (remind the owner to record), Sonar round, **03b** (`prompts/build/03b-see-it-working.md`, owner's spec of 2026-12-19; Claude writes its item 12), Sonar round, 04, then the live `ms` run with Gemini. `gemini-3.6-flash` did not answer within 60 s at the last check.
+
+**Open for build 04** (referred to by the 03b spec, not designed anywhere yet; ask the owner): launchd job, heartbeat hash chain, `power.log`, sending the report to a phone (which service?), length of the report reserve. tmux and ffmpeg are not installed, and there is no Homebrew.
 
 **Order (owner, 2026-12-19)**: pull-the-plug test first, by day and recorded; then the overnight run, untouched. The 6 h run needs the fuzz rounds (not in builds 01-04), or it ends early.
 
