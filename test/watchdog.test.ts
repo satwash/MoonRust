@@ -77,7 +77,11 @@ describe("watchdog", { timeout: 20_000 }, () => {
     ]);
     const [beat] = readJsonl<Record<string, unknown>>(join(runsDir, night, "heartbeat.jsonl"));
     expect(beat).toMatchObject({ pid: starts()[0] });
-    expect(Object.keys(beat ?? {})).toEqual(["ts", "pid", "unit", "step", "elapsedSeconds"]);
+    expect(Object.keys(beat ?? {})).toEqual([
+      ...["ts", "pid", "unit", "step", "elapsedSeconds"],
+      ...["hidIdleSeconds", "power", "diskFreeGB"],
+    ]);
+    expect(beat?.["diskFreeGB"]).toBeGreaterThan(0);
     expect(existsSync(join(runsDir, night, "shift.pid"))).toBe(false);
   });
 

@@ -6,6 +6,7 @@ import { CommandSubagentRunner } from "@future-agi/omega-core/subagents";
 import { LocalSandbox } from "@future-agi/omega-core";
 import type { PorterConfig } from "../config.ts";
 import { atomicWrite, readIfExists } from "../state/files.ts";
+import { openPorterLog } from "./porterLog.ts";
 import { writePorterWrapper } from "./porterWrapper.ts";
 
 /** Provider-retry lines on stderr, with no tool call between them, after which Tirion is stopped. */
@@ -103,6 +104,8 @@ export interface PorterRun {
   env: Record<string, string>;
   home: PorterHome;
   pidFile: string;
+  /** Where stderr is copied, live, and what to redact from it. */
+  log: { path: string; secrets: string[] };
 }
 
 export interface PorterCall {
@@ -224,6 +227,7 @@ export async function runPorter(run: PorterRun): Promise<PorterCall> {
   const controller = new AbortController();
   mkdirSync(join(pidFile, ".."), { recursive: true });
   const watch = stderrWatch(porter.firstReplySeconds, () => controller.abort());
+  const log = openPorterLog({ ...run.log, model: run.model, sessionId: run.sessionId });
   const running = new CommandSubagentRunner().run({
     task: run.task,
     stdin: run.task,
@@ -239,9 +243,15 @@ export async function runPorter(run: PorterRun): Promise<PorterCall> {
     // Tirion has its own limit; this one is for a Tirion that does not come back.
     timeoutMs: (porter.timeoutSeconds + 60) * 1000,
     signal: controller.signal,
-    onStderrChunk: watch.push,
+    onStderrChunk: (chunk) => {
+      log.push(chunk);
+      watch.push(chunk);
+    },
   });
-  const result = await running.finally(watch.end);
+  const result = await running.finally(() => {
+    watch.end();
+    log.end();
+  });
   rmSync(pidFile, { force: true });
   if (result.exitCode === 126 || result.exitCode === 127) {
     throw new Error(`porter: cannot run ${run.program.join(" ")}: ${result.stderr.slice(-500)}`);

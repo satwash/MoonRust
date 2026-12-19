@@ -1,9 +1,11 @@
 // The steps of a unit other than `port-n`. No model calls here.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { evidenceDir } from "../state/night.ts";
 import { cargoFetch } from "../tools/cargo.ts";
 import { buildEvidence, diffEvidence, diffSummary, gateEvidence, gateSummary } from "../tools/evidence.ts";
 import { checkBuildConfig, type Snapshot } from "../tools/guard.ts";
+import { copyPorterLogs } from "../tools/porterLog.ts";
 import { runRustAnything, type RustAnythingResult } from "../tools/rustAnything.ts";
 import {
   baselinePath,
@@ -110,6 +112,7 @@ export async function benchStep(context: UnitContext): Promise<void> {
 }
 
 export function recordStep(context: UnitContext): void {
+  copyPorterLogs(context.unitDir, evidenceDir(context.runsDir, context.night), context.unit.id);
   const { status, reason } = unitState(context);
   const attempts = unitLines(context).filter((entry) => entry.step.startsWith("verify-")).length;
   const verdicts = { open: "PARKED", passed: "PASSED", parked: "PARKED", blocked: "BLOCKED (provider)" };

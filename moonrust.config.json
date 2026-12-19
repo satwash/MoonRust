@@ -9,7 +9,7 @@
     "model": "gemini-3.6-flash", "fallbackModel": "gemini-3.5-flash-lite",
     "providerBackoffSeconds": [30, 60, 120]
   },
-  "watchdog": { "heartbeatSeconds": 300, "stuckStepSeconds": 1800, "nightBudgetSeconds": 23400, "stopFile": "STOP" },
+  "watchdog": { "heartbeatSeconds": 300, "stuckStepSeconds": 1800, "nightBudgetSeconds": 25200, "stopFile": "STOP" },
   "watchmen": { "model": "gemini-3.5-flash-lite", "maxModelCallsPerNight": 30 },
   "rustAnything": {
     "allowedCommands": ["build", "diff", "fuzz", "gate", "bench"],

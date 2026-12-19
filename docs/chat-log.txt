@@ -2626,3 +2626,144 @@ Tell me when each session ends, with the test results.
 Starting now. I read "tux" as `tmux`, and "reacted" as "redacted". First I'm checking whether I can record the screen from here, and where to get `tmux`.
 
 Checksum matched. Installing `tmux` and testing it on a private throwaway session.
+
+**Everything is ready, and Tirion will start once you're recording.** I've opened a Terminal window that will show Tirion's output live.
+
+- **`tmux`:** 3.8a is installed in `.toolchain` and tested. It's the official prebuilt binary, and its checksum matched.
+- **Spec:** the pane-text capture is now in item 6. "Commit into the evidence folder" means the script only copies the files there and doesn't run `git`.
+- **Sessions:** (a) logs and heartbeat, (b) viewer, `show`, screenshots and panes, (c) pull-the-plug. All three prompts are committed and pushed (`9f0944a`).
+
+**To record:**
+1. Close private apps and notifications.
+2. Press **Cmd+Shift+5**, choose **Record Selected Portion**, and drag around the Terminal window.
+3. Click **Record**, and let it run while session (a) works. You can trim it to 30 seconds later.
+
+Before the screenshot script can run for real, also allow your terminal app under **System Settings → Privacy & Security → Screen Recording**.
+
+I'll tell you when each session ends, with the test results.
+
+Reply **"recording"** once it's running, and I'll start session (a).
+
+===== Owner · 2026-12-19 18:34 =====
+
+so you are saving these prompts for tirion ? tirion will do it?
+
+===== Claude Code · 2026-12-19 18:34 =====
+
+Yes. I write the instructions, and **Tirion writes the code and tests**. Tirion doesn't pick the files up by itself; I start each session and pass it one file.
+
+| Session | Prompt file Tirion gets | What Tirion builds |
+|---|---|---|
+| (a) | [03b-a-logs.md](MoonRust/prompts/build/03b-a-logs.md) | Live logs and heartbeat fields |
+| (b) | [03b-b-viewer.md](MoonRust/prompts/build/03b-b-viewer.md) | Four views, `show`, screenshots, pane text |
+| (c) | [03b-c-plug.md](MoonRust/prompts/build/03b-c-plug.md) | Pull-the-plug |
+
+Each points to your full spec, [03b-see-it-working.md](MoonRust/prompts/build/03b-see-it-working.md), so your wording is what Tirion works from.
+
+After each session I run the tests myself instead of relying on Tirion's summary, save its log, commit and push, and tell you the results. SonarQube findings go back to Tirion to fix.
+
+None of the three has started yet.
+
+Reply **"recording"** once your screen recording is running, and I'll start session (a).
+
+===== Owner · 2026-12-19 18:37 =====
+
+ok. ok will it run on current token available of claide and gemini? and how mych time it will take to run all ? and you are only who collect the evedance right?
+
+===== Claude Code · 2026-12-19 18:37 =====
+
+**Allowance: probably, but I can't promise it**, because I can't see how much is left.
+
+- **Claude:** all the building runs on it, shared with this chat. It ran out once this afternoon. If it runs out again, the session stops, the files it changed stay, and we resume after the reset.
+- **Gemini:** building these three sessions needs no real porting, so they should use little or none of it. The overnight run depends on it, and that's **unproven**: the free limits are unknown and the main model was slow in testing. We should try one real port before the night run.
+
+**Time (estimates from today's sessions, which took 2 to 17 minutes):**
+
+| Work | About |
+|---|---|
+| Sessions (a), (b), (c), with my checks and SonarQube | 1 hour |
+| Remaining builds (03, nightshift, fill the night, proof, kill test) | 2-3 more hours |
+| The overnight run itself | 7 hours, separate |
+
+Waiting for allowance resets would add to the first two.
+
+**Evidence: not only me.**
+
+| Who | Collects |
+|---|---|
+| The scripts, during the run | Logs, heartbeat, and after sessions (a) to (c), screenshots, pane text and the plug result |
+| Me | Tirion session logs, test and SonarQube results, commit and push |
+| You | The screen recording and video, and a look through images before any go public |
+
+Reply **"recording"** when your recording is on. To save allowance, it's best to start now and keep our chat short while Tirion works.
+
+===== Owner · 2026-12-19 18:39 =====
+
+you dont have the script to recodrd the video?
+
+===== Claude Code · 2026-12-19 18:39 =====
+
+I didn't, but I can make one. This app lacks the permission, but a script running in Terminal can record once Terminal is allowed. I'll write it and try it.
+
+**I've made the script, but macOS is blocking it:** Terminal doesn't have Screen Recording permission yet, so nothing was recorded and I haven't started Tirion. The script is [record.command](MoonRust/scratch/record.command).
+
+Pick one:
+
+- **Quickest:** press **Cmd+Shift+5**, choose **Record Entire Screen** or a selected portion, and click **Record**. It needs no permission change.
+- **Use the script:** open **System Settings → Privacy & Security → Screen & System Audio Recording** and turn on **Terminal**. Quit Terminal (Cmd+Q), then double-click `record.command` in the `scratch` folder. It records the whole screen for up to 10 minutes, so close private apps first. The video is saved in `~/moonrust-shots/video/`, outside the repo.
+
+Turning on the permission is worth doing anyway, because the 60-second screenshots need it too. Quitting Terminal closes the Tirion output window; I'll reopen it when the session starts.
+
+Reply **"recording"** when either one is running, and I'll start session (a).
+
+===== Owner · 2026-12-19 18:40 =====
+
+given also to be clear that script is just for collecting evedance and not as a part of this tirion agents
+
+===== Claude Code · 2026-12-19 18:40 =====
+
+Agreed: it's only for collecting evidence. It isn't part of Moonrust or its agents, and it stays in `scratch/`, which is never committed. I'll check the permission by running it.
+
+The recording is running (started 18:40), so I'm starting session (a) and bringing Tirion's output window to the front so it's in the video.
+
+**Session (a) started at 18:41, and the recording is running.** Tirion's output window is at the front.
+
+- **Recording:** it captures the whole screen and stops by itself after 10 minutes, at about 18:50. To stop earlier, press any key in the recording window. It's saved in `~/moonrust-shots/video/`.
+- **What to do:** leave that window visible and don't open anything private.
+
+I'll tell you when the session ends, with the test results. After that, open the video and check that the Tirion window shows clearly.
+
+===== Owner · 2026-12-19 18:42 =====
+
+ok worked now what
+
+===== Claude Code · 2026-12-19 18:42 =====
+
+**Now you just wait.** Session (a) is running and has made no file changes yet, which is normal because it's still reading the code. The recording is still going.
+
+1. **Until about 18:50:** leave the Tirion window visible and nothing private on screen.
+2. **When the session ends:** I run the tests myself, save the log, commit, push, do the SonarQube round, and tell you the results.
+3. **Then:** session (b), the four views and screenshots. It doesn't need recording.
+
+After the recording stops, plug in the charger and check that the video is readable. You don't need to reply until then.
+
+===== Owner · 2026-12-19 18:43 =====
+
+sry i stopped the recording can u do again
+
+===== Claude Code · 2026-12-19 18:43 =====
+
+**Recording again since 18:43**, with Tirion's window at the front. Tirion is still working, so this clip will show it writing code.
+
+**Your first recording wasn't saved:** the video folder is empty.
+
+- **Easiest:** don't touch it. It saves by itself after 10 minutes, at about 18:53.
+- **To stop earlier:** click the **recording** window and press any key. Don't close the window, or the video may be lost again. Wait until it shows the file's size before closing it.
+
+The file will be in `~/moonrust-shots/video/`.
+
+Session (a) has ended. Checking how it ended, then running the tests myself.
+
+Typecheck passes and all 282 tests pass outside Tirion's sandbox. Now a short review of the code, plus a real run of the new heartbeat readings on this Mac.
+
+The code reads well and the heartbeat readings work on this Mac (on battery, 51.5 GB free). Saving the log, then committing and pushing.

@@ -10,6 +10,7 @@ coverage/
 runs/*/*/journal/
 runs/*/*/checkpoint.json
 runs/*/*/porter.pid
+runs/*/*/porter-a*.log
 runs/*/*/baseline-*.json
 runs/*/shift.pid
 runs/**/*.tmp

@@ -41,6 +41,22 @@ describe("a unit", { timeout: 60_000 }, () => {
     expect(existsSync(join(made.unitDir, "porter.pid"))).toBe(false);
   });
 
+  it("logs the Porter's stderr and Omega's events, and keeps the log's ends as evidence", async () => {
+    const made = shiftProject([{ ...passing, stderr: ["tool: read with secret-key"] }]);
+    expect(await made.run({ GEMINI_API_KEY: "secret-key" })).toBe(0);
+    const log = readFileSync(join(made.unitDir, "porter-a1.log"), "utf8");
+    expect(log).toMatch(/^\d\d:\d\d:\d\d === try: time \S+, model \S+, session porter-2026-12-19-ms-a1, new ===\n/);
+    expect(log).toMatch(/^\d\d:\d\d:\d\d tool: read with <redacted>$/m);
+    expect(readFileSync(join(made.runsDir, NIGHT, "_evidence", "ms-porter-a1.log"), "utf8")).toBe(log);
+
+    const events = readJsonl<{ kind: string; nodeId?: string; status?: string }>(join(made.unitDir, "omega-events.jsonl"));
+    expect(events[0]?.kind).toBe("workflow.started");
+    expect(events.at(-1)?.kind).toBe("workflow.finished");
+    expect(events).toContainEqual(expect.objectContaining({ kind: "workflow.step.started", nodeId: "port-1" }));
+    expect(events).toContainEqual(expect.objectContaining({ kind: "workflow.step.finished", nodeId: "port-1", status: "succeeded" }));
+    expect(events.map((event) => event.kind)).toContain("workflow.checkpointed");
+  });
+
   it("passes, is gated and benched, and runs no further attempt", async () => {
     const made = shiftProject([passing]);
     expect(await made.run()).toBe(0);
@@ -296,6 +312,15 @@ describe("the shift", { timeout: 60_000 }, () => {
     expect(stopped.steps().slice(3, 5)).toEqual(["verify-1 1 failed", "port-2 1 done"]);
     expect(stopped.porterCalls()).toHaveLength(2);
     expect(stopped.data("record")).toMatchObject({ verdict: "PASSED", attempts: 2 });
+
+    const events = readJsonl<Record<string, unknown>>(join(stopped.unitDir, "omega-events.jsonl"));
+    const starts = events.filter((event) => event["kind"] === "workflow.started");
+    expect(starts[0]).not.toHaveProperty("skippedNodeIds");
+    expect(starts[1]).toMatchObject({
+      resumedFromCheckpointId: expect.any(String),
+      resumedAt: ["verify-1"],
+      skippedNodeIds: ["start", "fetch", "port-1"],
+    });
   });
 
   it("resumes after kill -9 without redoing finished steps", () => {
@@ -324,6 +349,11 @@ process.exitCode = await runShift(${JSON.stringify({ root: made.root, night: NIG
     ]);
     // Attempt 1 once, attempt 2 twice: the one in flight at the kill runs again.
     expect(made.porterCalls()).toHaveLength(3);
+    const log = readFileSync(join(made.unitDir, "porter-a2.log"), "utf8");
+    expect(log.match(/session porter-\S+-ms-a2, (new|resumed) ===/g)).toEqual([
+      expect.stringMatching(/new ===$/),
+      expect.stringMatching(/resumed ===$/),
+    ]);
     expect(made.cargoCalls()).toHaveLength(2);
     expect(made.rustAnythingCalls().filter((call) => call.command === "build")).toHaveLength(2);
   });

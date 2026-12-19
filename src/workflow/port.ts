@@ -2,8 +2,10 @@
 import { readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { secretValues } from "../state/files.ts";
 import { checkChanges, snapshotOnce, type Snapshot } from "../tools/guard.ts";
 import { logLines, porterEnv, preparePorterHome, renderPrompt, runPorter, type PorterCall, type PorterHome } from "../tools/porter.ts";
+import { porterLogPath } from "../tools/porterLog.ts";
 import { stopRecorded } from "../tools/processes.ts";
 import {
   baselinePath,
@@ -75,6 +77,7 @@ async function callPorter(context: UnitContext, at: Attempt, model: string): Pro
     env: porterEnv(config.porter.env, context.env, home),
     home,
     pidFile: join(context.unitDir, "porter.pid"),
+    log: { path: porterLogPath(context.unitDir, at.attempt), secrets: secretValues(context.env) },
   });
   moveRefusals(context, home, at.step, at.attempt);
   // Also after a failed call: Tirion may have edited files before the error.

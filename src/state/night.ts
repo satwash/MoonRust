@@ -32,6 +32,14 @@ export function listNights(runsDir: string): string[] {
     .sort(byAge);
 }
 
+/**
+ * The night's evidence folder, `runs/<night>/_evidence/`: small files that are committed. The "_" keeps
+ * it apart from unit folders.
+ */
+export function evidenceDir(runsDir: string, night: string): string {
+  return join(runsDir, night, "_evidence");
+}
+
 /** The local date, as YYYY-MM-DD. */
 function localDate(now: Date): string {
   const pad = (value: number): string => String(value).padStart(2, "0");

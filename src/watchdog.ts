@@ -10,6 +10,7 @@ import { loadConfig, type Config, type WatchdogConfig } from "./config.ts";
 import { appendJsonl } from "./state/files.ts";
 import { appendLedger, readLedger, type LedgerEntry } from "./state/ledger.ts";
 import { finishNight, openNight, type Night } from "./state/night.ts";
+import { machineState } from "./tools/machine.ts";
 import { recordPid, stopRecorded, terminate } from "./tools/processes.ts";
 
 export const WATCHDOG_UNIT = "_watchdog";
@@ -93,6 +94,7 @@ function beat(context: Context, watch: Watch, last: LedgerEntry | undefined): vo
     unit: last?.unit ?? null,
     step: last?.step ?? null,
     elapsedSeconds: Math.round((now - watch.progressAt) / 1000),
+    ...machineState(context.root),
   });
 }
 

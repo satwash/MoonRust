@@ -4,7 +4,8 @@ import { join } from "node:path";
 import { OmegaRuntime, ProviderRegistry, ToolRegistry } from "@future-agi/omega-core";
 import { defineWorkflow, inputStep, tool, toolStep } from "@future-agi/omega-core/framework";
 import { AgentWorkflowRunner, type AgentWorkflowRunOutput } from "@future-agi/omega-core/workflow";
-import { atomicWrite, readIfExists } from "../state/files.ts";
+import { atomicWrite, readIfExists, secretValues } from "../state/files.ts";
+import { appendOmegaEvent, type ResumePoint } from "../tools/omegaLog.ts";
 import type { UnitContext } from "./context.ts";
 import { portStep } from "./port.ts";
 import { benchStep, fetchStep, recordStep, startStep, verifyStep } from "./steps.ts";
@@ -66,19 +67,29 @@ export async function runUnit(context: UnitContext, stopRequested: () => boolean
   const { workflow, tools } = unitWorkflow(context);
   const checkpointFile = join(context.unitDir, "checkpoint.json");
   const drain = new AbortController();
+  const text = readIfExists(checkpointFile);
+  const saved = text === undefined ? undefined : (JSON.parse(text) as Saved);
+  const resume: ResumePoint | undefined = saved && {
+    resumedAt: saved.checkpoint.nextNodeIds,
+    // Without the input node, which is not a step of the unit.
+    skippedNodeIds: saved.checkpoint.completedNodeIds.filter((id) => stepIds(context.config.porter.maxAttempts).includes(id)),
+  };
+  const secrets = secretValues(context.env);
   const runner = new AgentWorkflowRunner({
     runtime: new OmegaRuntime({ tools, providers: new ProviderRegistry() }),
     agents: [],
     onEvent: (event) => {
-      if (event.kind !== "workflow.checkpointed") return;
-      // Not redacted: it is resumed from, and it is not committed.
-      atomicWrite(checkpointFile, JSON.stringify({ runId: event.workflowRunId, checkpoint: event.checkpoint }));
-      if (stopRequested()) drain.abort();
+      const checkpointed = event.kind === "workflow.checkpointed";
+      // Not redacted: it is resumed from, and it is not committed. Saved before the event is logged.
+      if (checkpointed) {
+        atomicWrite(checkpointFile, JSON.stringify({ runId: event.workflowRunId, checkpoint: event.checkpoint }));
+      }
+      appendOmegaEvent(context.unitDir, event, secrets, resume);
+      if (checkpointed && stopRequested()) drain.abort();
     },
   });
   const input = { input: { unit: context.unit.id, night: context.night }, drain: drain.signal };
-  const saved = readIfExists(checkpointFile);
   if (saved === undefined) return runner.run(workflow, input);
-  const { runId, checkpoint } = JSON.parse(saved) as Saved;
+  const { runId, checkpoint } = saved;
   return runner.resume(workflow, input, { runId, checkpoint });
 }

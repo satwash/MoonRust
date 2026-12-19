@@ -1,0 +1,43 @@
+start 18:41:00
+tirion: session sess_f4e2f0622658bd4c
+tool: read_slice
+tool: shell, git status --short | head -20; git log --oneline | head -5; ls src test; wc -l src/*.ts src/**/*.ts test/*.ts; cat vitest.config.ts sonar-project.properties
+tool: read_slice
+tool: read_slice
+tool: read_slice
+tool: shell, cat node_modules/@future-agi/omega-core/dist/workflow.d.ts
+tool: shell, d=node_modules/@future-agi/omega-core/dist; grep -n "workflow\.[a-z_.]*\"\|kind: \"workflow\|AgentWorkflowEvent\b\|onEvent\|WorkflowEvent" $d/workflow.d.ts | head -60; ls $d | grep -i 'event\|workflow' | head -60
+tool: shell, d=node_modules/@future-agi/omega-core/dist; sed -n 370,500p $d/workflow.d.ts; grep -n "workflow\.resumed\|resumed\b" $d/event-workflow.d.ts $d/workflow.d.ts | head; grep -n "kind: \"workflow\.\|emit(.*workflow\.step\|resume" $d/workflow.js | head -50
+tool: shell, /usr/sbin/ioreg -c IOHIDSystem | wc -c; /usr/sbin/ioreg -c IOHIDSystem | grep -i 'HIDIdleTime' | head; /usr/bin/pmset -g batt; d=node_modules/@future-agi/omega-core/dist; sed -n 740,762p $d/workflow.js; grep -rn "23400\|6\.5 h\|nightBudget" test docs/ARCHITECTURE.md; cat test/porterWrapper.test.ts | head -20; cat test/fake-porter.mjs test/shiftProject.ts
+tool: read_slice
+tool: shell, cat test/porter.test.ts | head -30; grep -rn "onStderrChunk" node_modules/@future-agi/omega-core/dist/subagents*.js node_modules/@future-agi/omega-core/dist/sandbox*.js | head -10; cat test/helpers.ts
+tool: apply_patch, src/state/files.ts
+tool: shell, grep -n "drain\|resume\|STOP\|stopFile\|killShift\|it(\"" test/shift.test.ts | head -60
+tool: read_slice, test/shift.test.ts
+tool: apply_patch, test/shift.test.ts
+tool: shell, source ../.toolchain/env.sh && npm run typecheck && npx vitest run --coverage 2>&1 | tail -60
+tool: apply_patch, test/porterLog.test.ts
+tool: shell, source ../.toolchain/env.sh && npm run typecheck >/dev/null && echo TYPECHECK OK; npx vitest run --coverage --coverage.reportOnFailure > /tmp/mr-test.log 2>&1; echo "vitest exit $?"; grep -E "^ FAIL|Tests |Test Files|All files|porterLog|omegaLog|machine|files\.ts|night\.ts|unit\.ts|porter\.ts|port\.ts|steps\.ts|watchdog\.ts" /tmp/mr-test.log; echo "EPERM ps count: $(grep -c "Caused by: Error: spawnSync /bin/ps EPERM" /tmp/mr-test.log)"
+tool: shell, source ../.toolchain/env.sh; node -e 'import("./src/tools/machine.ts").then(m=>console.log(JSON.stringify(m.machineState("."))))'; git check-ignore -v runs/2026-12-19/ms/porter-a1.log; git status --short
+tool: shell, source ../.toolchain/env.sh && npm run typecheck && npx vitest run --coverage --coverage.reportOnFailure
+warning: Access: The command reported a permission failure, but its exact target or producing directory is unresolved. The attempt may have completed other work. Prepare only the remaining operation and declare its exact required access before running it. The command may already have made partial changes. Prepare only the remaining operation and request its exact access before running it.
+warning: Access: The sandbox may have blocked `source ../.toolchain/env.sh && npm run typecheck && npx vitest run --coverage --coverage.reportOnFailure`, and nobody could be asked in this run, so it stayed confined.
+tool: shell, source ../.toolchain/env.sh && npm run typecheck && npx vitest run --coverage --coverage.reportOnFailure, failed: exit 1
+Items 1–3 are done: live Porter logs, `omega-events.jsonl`, and the three new heartbeat fields. The budget is now 25200 and porter logs are git-ignored.
+
+- **Evidence folder:** `runs/<night>/_evidence/`, defined once as `evidenceDir()` in `src/state/night.ts`. The record step writes `<unit>-porter-a<n>.log` there.
+- **Checks:** typecheck passes and 278 of 282 tests pass. The 4 failures are the known `/bin/ps` EPERM in the sandbox. Overall line coverage is 91.4%; I did not run a Sonar scan.
+- **Skipped steps:** Omega has no event for them, so a resumed run's `workflow.started` line carries `resumedAt` and `skippedNodeIds` from the checkpoint.
+- **"resumed" in a log header** means an earlier try in that log used the same session id; it does not ask Tirion whether the session exists.
+- **Not committed:** I left commit, push and the chat-log export for you. No other items were started.
+
+I reran the check on its own, and the result matches what I reported. The typecheck passes, but the test command exits 1: 278 tests pass and 4 fail. All 4 failures come from `spawnSync /bin/ps EPERM` (3 in `test/processes.test.ts`, 1 in `test/watchdog.test.ts`).
+
+You said not to chase that known sandbox failure, so I did not rerun them outside the sandbox. `npm test` is therefore not verified as fully passing. To check those 4, run this outside the sandbox:
+
+```sh
+source ../.toolchain/env.sh && npx vitest run test/processes.test.ts test/watchdog.test.ts
+```
+tirion: Waiting for the memory pass to end; ctrl+c stops waiting and closes the session
+tirion: completed in 4m 54s, 20 tool calls, 1 failed, 25 files, claude-sonnet-5-5, 1,226,253 input and 23,505 output tokens, $0.77, session sess_f4e2f0622658bd4c
+end 18:45:56 exit 0

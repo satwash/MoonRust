@@ -11,6 +11,28 @@ export function redactHome(text: string, home: string = homedir()): string {
   return text.replaceAll(new RegExp(`${escaped}(?![A-Za-z0-9_-])`, "g"), "~");
 }
 
+const KEY_SHAPES = [
+  /AIza[\w-]{20,}/g,
+  /\bgh[pousr]_[A-Za-z0-9]{20,}/g,
+  /\bgithub_pat_\w{20,}/g,
+  /\bsk-[\w-]{20,}/g,
+  /(?<=\bBearer )[\w.~+/=-]{8,}/g,
+  /(?<=[?&]key=)[^&\s"']+/g,
+];
+
+/** The values of the environment variables whose names say they are secrets. */
+export function secretValues(env: NodeJS.ProcessEnv): string[] {
+  return Object.entries(env).flatMap(([name, value]) =>
+    /KEY|TOKEN|SECRET|PASSWORD/i.test(name) && value !== undefined && value.length >= 8 ? [value] : [],
+  );
+}
+
+/** Replaces the given secrets, and anything shaped like a key, with `<redacted>`. */
+export function redactKeys(text: string, secrets: string[] = []): string {
+  const known = secrets.reduce((out, secret) => out.replaceAll(secret, "<redacted>"), text);
+  return KEY_SHAPES.reduce((out, shape) => out.replaceAll(shape, "<redacted>"), known);
+}
+
 export function readIfExists(path: string): string | undefined {
   try {
     return readFileSync(path, "utf8");
