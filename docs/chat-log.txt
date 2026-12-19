@@ -2432,3 +2432,22 @@ Test with the stand-in Porter and a 15-min budget (--budget 900 --plug-at +5m): 
 ===== Claude Code · 2026-12-19 15:46 =====
 
 I'll add it to the 3b instructions, fixing the typing glitches as I go.
+
+Written for: Tirion, which will build it. I added your one-command night to [build 3b](MoonRust/prompts/build/03b-see-it-working.md) and pushed it. Nothing is built yet.
+
+I tidied the typing glitches: I read "rouah-cut.mp4" as `rough-cut.mp4`, "-at" as `--at`, and the broken sentence as "every number comes from a log".
+
+**Two problems would stop the 3 AM pull-the-plug from passing:**
+
+1. **There would be nothing to unplug.** Your plug command only runs while Tirion is in the middle of a port. With one piece of code, porting finishes within minutes of starting, long before 3 AM. I suggest the timed plug stops **whatever step is running**, and checks Tirion's resume only if it was porting.
+2. **launchd doesn't exist yet.** It's what restarts the night when nobody is there. Without it the timed plug is skipped, and your 15-minute test can't pass. I suggest building it in 3b. I'd ask you again before switching it on, since it makes your Mac start a program by itself.
+
+Do you agree to both changes, and should I start build 03 now?
+
+===== Owner · 2026-12-19 15:48 =====
+
+lets do the pull the plug at porting stage only the rules didnt say that it was during night time run. also what if the run completed in  1-2 hrs what the agent will do for rest of night?
+
+===== Claude Code · 2026-12-19 15:48 =====
+
+Agreed on the plug: the rules ask for a stop mid-job and a resume, and don't say it has to happen at night. Before answering your second question, I'm checking what the fuzzing tool can actually do.

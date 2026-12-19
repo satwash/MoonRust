@@ -79,6 +79,8 @@ Free-key test (one-line prompt, 2026-12-19): 3.6-flash answered in 38 s; 3.5-fla
 
 **Open for build 04** (referred to by the 03b spec, not designed anywhere yet; ask the owner): launchd job, heartbeat hash chain, `power.log`, sending the report to a phone (which service?), length of the report reserve. tmux and ffmpeg are not installed, and there is no Homebrew.
 
+**Plug (owner, 2026-12-19)**: only while porting, as its own test; the real 6 h night is left untouched (no timed plug, so launchd is not needed for it). **The night must still be filled**: without fuzz rounds it ends within 1-2 h and fails the 6 h rule. `rust-anything fuzz` has `--time` and `--keep` (not tried on `ms` yet).
+
 **Waiting for the owner's "go" (2026-12-19)**. Proposed and not yet answered: build 03, then one live Gemini port on `ms`, then 03b, then 04; install `tmux` and `ffmpeg` user-level in `../.toolchain/`. Nothing is running. Recording: build 03 may go unrecorded; the video needs about 30 s of Tirion writing code (any session) and the pull-the-plug test.
 
 **Order (owner, 2026-12-19)**: pull-the-plug test first, by day and recorded; then the overnight run, untouched. The 6 h run needs the fuzz rounds (not in builds 01-04), or it ends early.

@@ -123,13 +123,13 @@ Commit and push following the CLAUDE.md rules (chat-log export included).
 1. `npm run preflight`. If any ✗, stop and say why (don't start a broken night).
 2. Open `npm run show` (tmux) with shots on; record "night-start" for 2 minutes.
 3. Start the night via launchd if loaded, else `npm run night` (detached, `nohup`).
-4. Schedule the chaos plug: `npm run plug -- --at <time>` (default 03:00; flag `--plug-at`; `--no-plug` to skip). It is filmed automatically and must pass on its own with nobody there.
+4. No plug by default: the real night stays untouched. With `--plug`, pull it automatically at the first moment the Porter is mid-port (no clock time), film it, and start the night again from this script. It must pass with nobody there. (Owner, 2026-12-19: the plug is done at the porting stage only; this replaces the 03:00 timer, `--plug-at` and `--no-plug`, and item 7's `--at`.)
 5. When `MORNING_REPORT.md` appears: wait 2 shots, run `npm run proof` (filmed), then `npm run timelapse`.
 6. Build the evidence pack in `~/moonrust-shots/<night>/pack/`:
-   - `clips/01-night-start.mov`, `02-plug.mov`, `03-timelapse.mp4`, `04-morning-proof.mov`
+   - `clips/01-night-start.mov`, `02-plug.mov` (from this run, or the latest test run that has one), `03-timelapse.mp4`, `04-morning-proof.mov`
    - `rough-cut.mp4`: if ffmpeg exists, join the 4 clips in order (scaled to 1920 wide, same fps), with a 2 s title card before each ("22:58, night starts", "03:00 plug pulled", "7 h in 15 s", "06:01 proof"; times and durations from the logs, not these examples). If no ffmpeg, skip and say so.
    - `INDEX.md`: each clip with start time, length, what it shows, and the matching log lines (ledger, plug JSON, proof verdict). Every number comes from a log.
    - Copy (not move) the committable proofs into the night's evidence folder in the repo: ledger, heartbeat, `shots.jsonl`, `videos.jsonl`, plug JSON, kill-test line, `proof.md`, `power.log`. Images and videos are never committed.
 7. Its own log: `runs/<night>/nightshift.log` (each step, time, ok/fail). If any step fails, log it and continue with the rest; the night itself must never depend on the camera.
 
-Test with the stand-in Porter and a 15-minute budget (`--budget 900 --plug-at +5m`): pack built, plug PASS, rough cut plays. Paste the outputs into `docs/tirion-log.md`. The stand-in must still be mid-port when the plug fires.
+Test with the stand-in Porter and a 15-minute budget (`--budget 900 --plug`): pack built, plug PASS, rough cut plays. Paste the outputs into `docs/tirion-log.md`. The stand-in must still be mid-port when the plug fires.
