@@ -2925,3 +2925,29 @@ SonarQube for session (b): the gate is OK (new-code coverage 87.4%), with **one 
 Session (c) ended as "incomplete" only because four tests can't use `/bin/ps` inside Tirion's sandbox, so the real checks are mine. Running tests, and reading the plug code before it kills anything.
 
 The plug will recognise a real Tirion Porter: the live one's command line has both the repo folder and the session id it looks for. The full pull-the-plug test is now running; I'll report PASS or FAIL when it finishes.
+
+While SonarQube runs, I'm writing one small follow-up prompt for the two problems the live port showed. First, the exact error text.
+
+**Session (c) is committed and pushed** (`82a67ad`), with the test evidence in [docs/evidence/2026-12-19-plug-test/](MoonRust/docs/evidence/2026-12-19-plug-test/). So items 1-7 of 03b are built.
+
+Once SonarQube reports, one short Tirion session fixes its findings and the two problems from the live port. Then build 03 starts.
+
+SonarQube after session (c): gate OK, 87.7% new-code coverage, and only the one earlier finding. Adding it to the follow-up prompt and starting Tirion.
+
+Tirion's follow-up session is running. On the live port, attempt 2 also stopped at **1,174 of 1,193**, so the backup model is stuck on the last 19 cases; attempt 3, the last one, is under way.
+
+**19:20 check-in**
+- **Tirion follow-up session:** running, 11 tool calls.
+- **Live port:** on attempt 3; the first two stopped at 1,174 of 1,193.
+- **Screenshots:** 26 saved, loop running.
+- **Power:** still on battery (95%). Please plug in the charger before the overnight run.
+
+Tirion finished all three fixes; it ended "incomplete" only because of the same sandbox `ps` tests. Running the checks myself.
+
+All 344 tests pass outside the sandbox (204 + 140), and the typecheck passes. Committing, pushing, then starting build 03.
+
+**Follow-ups are committed and pushed** (`64d62bf`): the hook allows those reads, a used-up daily quota now goes straight to the backup model, and the SonarQube finding is fixed (being confirmed).
+
+**Build 03** (morning report and watchmen) has started. The live port is still on its last attempt.
+
+The real Gemini port has finished. Reading the outcome.

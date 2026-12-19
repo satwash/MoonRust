@@ -1,0 +1,75 @@
+18:53:52 === try: time 2026-12-19T13:23:52.535Z, model gemini-3.6-flash, session porter-2026-12-19-ms-a1, new ===
+18:53:52 tirion: session sess_641f9ba8787bafe9
+18:55:29 tool: read_slice, ts/ms/src/index.ts
+18:55:29 tool: read_slice, ts/ms/rust/index-rs/src/port.rs
+18:55:29 tool: read_slice, ts/ms/rust/index-rs/Cargo.toml
+18:55:29 tool: glob, **/*
+18:56:48 tool: read_slice, ts/ms/rust/index-rs/cases.jsonl
+18:56:48 tool: read_slice, ts/ms/rust/index-rs/cases.jsonl, denied: moonrust porter hook: refused: tool is not allowed: Read
+18:58:04 tool: read_slice, ts/ms/rust/index-rs/src/lib.rs
+18:58:22 tool: shell, rust-anything build ts/ms/rust/index-rs && rust-anything diff ts/ms/rust/index-rs --json
+18:58:24 tool: shell, rust-anything build ts/ms/rust/index-rs && rust-anything diff ts/ms/rust/index-rs --json, failed: exit 1
+18:58:27 tirion: provider retry 1, server error, retrying in 0s, This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+18:58:58 tool: read_slice, ts/ms/rust/index-rs/src/js.rs
+18:58:58 tool: read_slice, ts/ms/rust/index-rs/src/wire.rs
+19:00:15 tool: read_slice, ts/ms/rust/index-rs/src/js.rs
+19:00:15 tool: read_slice, ts/ms/rust/index-rs/src/js.rs, denied: moonrust porter hook: refused: tool is not allowed: Read
+19:00:17 tirion: provider retry 1, server error, retrying in 0s, This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+19:01:20 tool: apply_patch, ts/ms/rust/index-rs/src/port.rs
+19:01:20 tool: shell, rust-anything build ts/ms/rust/index-rs
+19:01:25 tirion: failed after 7m 32s, 12 tool calls, 3 incomplete, 6 files, gemini-3.6-flash, 160,240 input and 18,077 output tokens, $0.12, session sess_641f9ba8787bafe9
+19:01:25 error: provider request failed: Google rejected request (RESOURCE_EXHAUSTED): You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.6-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. Please retry in 18h28m36.074663792s. · wait for Google's daily reset or ask Google for more quota
+19:01:25   next: wait for Google's daily reset or ask Google for more quota, then continue it in the session with `tirion --resume sess_641f9ba8787bafe9`, or now on another provider's model with `tirion --resume sess_641f9ba8787bafe9 --build-provider-profile <profile> --build-base-model <id>`
+19:01:55 === try: time 2026-12-19T13:31:55.622Z, model gemini-3.6-flash, session porter-2026-12-19-ms-a1, resumed ===
+19:01:56 tirion: session sess_641f9ba8787bafe9
+19:02:55 tool: apply_patch, ts/ms/rust/index-rs/src/port.rs
+19:02:55 tool: shell, rust-anything build ts/ms/rust/index-rs && rust-anything diff ts/ms/rust/index-rs --json
+19:02:59 tool: shell, rust-anything build ts/ms/rust/index-rs && rust-anything diff ts/ms/rust/index-rs --json, failed: exit 1
+19:03:08 tool: shell, rust-anything refresh ts/ms/rust/index-rs
+19:03:08 tool: shell, rust-anything refresh ts/ms/rust/index-rs, failed: exit 1
+19:03:11 tirion: provider retry 1, server error, retrying in 0s, This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+19:03:12 tirion: failed after 1m 16s, 3 tool calls, 2 failed, 1 file, gemini-3.6-flash, 121,965 input and 11,487 output tokens, $0.06, session sess_641f9ba8787bafe9
+19:03:12 error: provider request failed: Google rejected request (RESOURCE_EXHAUSTED): You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.6-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. Please retry in 18h26m48.32951778s. · wait for Google's daily reset or ask Google for more quota
+19:03:12   next: wait for Google's daily reset or ask Google for more quota, then continue it in the session with `tirion --resume sess_641f9ba8787bafe9`, or now on another provider's model with `tirion --resume sess_641f9ba8787bafe9 --build-provider-profile <profile> --build-base-model <id>`
+19:04:12 === try: time 2026-12-19T13:34:12.706Z, model gemini-3.6-flash, session porter-2026-12-19-ms-a1, resumed ===
+19:04:13 tirion: session sess_641f9ba8787bafe9
+19:04:15 tirion: failed after 1s, no tool calls, gemini-3.6-flash, 2,411 input and 1 output tokens, $0.000603, session sess_641f9ba8787bafe9
+19:04:15 error: provider request failed: Google rejected request (RESOURCE_EXHAUSTED): You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.6-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. Please retry in 18h25m45.755834765s. · wait for Google's daily reset or ask Google for more quota
+19:04:15   next: wait for Google's daily reset or ask Google for more quota, then continue it in the session with `tirion --resume sess_641f9ba8787bafe9`, or now on another provider's model with `tirion --resume sess_641f9ba8787bafe9 --build-provider-profile <profile> --build-base-model <id>`
+19:06:15 === try: time 2026-12-19T13:36:15.613Z, model gemini-3.6-flash, session porter-2026-12-19-ms-a1, resumed ===
+19:06:16 tirion: session sess_641f9ba8787bafe9
+19:06:17 tirion: failed after 1s, no tool calls, gemini-3.6-flash, 2,411 input and 1 output tokens, $0.000603, session sess_641f9ba8787bafe9
+19:06:17 error: provider request failed: Google rejected request (RESOURCE_EXHAUSTED): You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.6-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. Please retry in 18h23m43.517154116s. · wait for Google's daily reset or ask Google for more quota
+19:06:17   next: wait for Google's daily reset or ask Google for more quota, then continue it in the session with `tirion --resume sess_641f9ba8787bafe9`, or now on another provider's model with `tirion --resume sess_641f9ba8787bafe9 --build-provider-profile <profile> --build-base-model <id>`
+19:06:17 === try: time 2026-12-19T13:36:17.896Z, model gemini-3.5-flash-lite, session porter-2026-12-19-ms-a1, resumed ===
+19:06:18 tirion: session sess_641f9ba8787bafe9
+19:06:20 tool: apply_patch, ts/ms/rust/index-rs/src/port.rs
+19:06:20 tool: shell, rust-anything build ts/ms/rust/index-rs && rust-anything diff ts/ms/rust/index-rs --json
+19:06:24 tool: shell, rust-anything build ts/ms/rust/index-rs && rust-anything diff ts/ms/rust/index-rs --json, failed: exit 1
+19:06:25 tool: read_slice, ts/ms/rust/index-rs/src/lib.rs
+19:06:25 tool: read_slice, ts/ms/rust/index-rs/src/lib.rs, denied: moonrust porter hook: refused: tool is not allowed: Read
+19:06:27 tool: apply_patch, ts/ms/rust/index-rs/src/port.rs
+19:06:27 tool: shell, rust-anything build ts/ms/rust/index-rs && rust-anything diff ts/ms/rust/index-rs --json
+19:06:28 tool: shell, rust-anything build ts/ms/rust/index-rs && rust-anything diff ts/ms/rust/index-rs --json, failed: exit 2
+19:06:30 tool: apply_patch, ts/ms/rust/index-rs/src/port.rs
+19:06:30 tool: shell, rust-anything build ts/ms/rust/index-rs
+19:06:34 tool: apply_patch, ts/ms/rust/index-rs/src/port.rs
+19:06:34 tool: shell, rust-anything build ts/ms/rust/index-rs && rust-anything diff ts/ms/rust/index-rs --json
+19:06:35 tool: shell, rust-anything build ts/ms/rust/index-rs && rust-anything diff ts/ms/rust/index-rs --json, failed: exit 2
+19:06:37 tool: apply_patch, ts/ms/rust/index-rs/src/port.rs
+19:06:37 tool: shell, rust-anything build ts/ms/rust/index-rs
+19:06:39 tirion: provider retry 1, rate limited, retrying in 20s, You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. * Quota exceeded for metric: generativelanguage.goog…
+19:07:01 tirion: failed after 42s, 11 tool calls, 4 incomplete, 1 file, gemini-3.5-flash-lite, 261,441 input and 2,533 output tokens, $0.03, session sess_641f9ba8787bafe9
+19:07:01 error: provider request failed: Google rejected request (RESOURCE_EXHAUSTED): You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_input_token_count, limit: 250000, model: gemini-3.5-flash-lite, description: Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. Please retry in 59.938858215s.; the exhausted quota counts input tokens, with a stated limit of 250000. Every request carries tool schemas, instructions, and any AGENTS.md ahead of your prompt — Tirion budgets 12000 tokens for that framing alone — so if one request exceeds the limit, waiting cannot clear it and a model with a larger token quota is the fix
+19:07:01   next: wait 1m 00s, then retry it in the session with `tirion --resume sess_641f9ba8787bafe9`
+19:07:31 === try: time 2026-12-19T13:37:31.353Z, model gemini-3.5-flash-lite, session porter-2026-12-19-ms-a1, resumed ===
+19:07:31 tirion: session sess_641f9ba8787bafe9
+19:07:33 tool: shell, rust-anything diff ts/ms/rust/index-rs --json
+19:07:33 tool: shell, rust-anything diff ts/ms/rust/index-rs --json, failed: exit 1
+19:07:36 tool: apply_patch, ts/ms/rust/index-rs/src/port.rs
+19:07:36 tool: shell, rust-anything build ts/ms/rust/index-rs && rust-anything diff ts/ms/rust/index-rs --json
+19:07:38 tool: shell, rust-anything build ts/ms/rust/index-rs && rust-anything diff ts/ms/rust/index-rs --json, failed: exit 2
+19:07:41 tool: apply_patch, ts/ms/rust/index-rs/src/port.rs
+19:07:42 tool: shell, rust-anything build ts/ms/rust/index-rs && rust-anything diff ts/ms/rust/index-rs --json
+19:07:44 tool: shell, rust-anything build ts/ms/rust/index-rs && rust-anything diff ts/ms/rust/index-rs --json, failed: exit 1
+19:07:46 tirion: completed in 15s, 5 tool calls, 3 failed, 1 file, gemini-3.5-flash-lite, 206,701 input and 2,228 output tokens, $0.02, session sess_641f9ba8787bafe9

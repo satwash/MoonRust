@@ -1,0 +1,7 @@
+{"ts":"2026-12-19T13:22:44.374Z","pid":67370,"unit":null,"step":null,"elapsedSeconds":0,"hidIdleSeconds":40.6,"power":"battery","diskFreeGB":51.4}
+{"ts":"2026-12-19T13:27:44.912Z","pid":67370,"unit":"ms","step":"fetch","elapsedSeconds":232,"hidIdleSeconds":43.8,"power":"battery","diskFreeGB":51.3}
+{"ts":"2026-12-19T13:32:45.515Z","pid":67370,"unit":"ms","step":"port-1","elapsedSeconds":79,"hidIdleSeconds":344.3,"power":"battery","diskFreeGB":51.2}
+{"ts":"2026-12-19T13:37:46.281Z","pid":67370,"unit":"ms","step":"port-1","elapsedSeconds":44,"hidIdleSeconds":645.1,"power":"battery","diskFreeGB":51.2}
+{"ts":"2026-12-19T13:42:46.834Z","pid":67370,"unit":"ms","step":"port-2.switch","elapsedSeconds":65,"hidIdleSeconds":173.2,"power":"battery","diskFreeGB":50.6}
+{"ts":"2026-12-19T13:47:47.464Z","pid":67370,"unit":"ms","step":"verify-2","elapsedSeconds":23,"hidIdleSeconds":86.4,"power":"battery","diskFreeGB":50.1}
+{"ts":"2026-12-19T13:52:48.119Z","pid":67370,"unit":"ms","step":"port-3.switch","elapsedSeconds":81,"hidIdleSeconds":387,"power":"battery","diskFreeGB":50}
