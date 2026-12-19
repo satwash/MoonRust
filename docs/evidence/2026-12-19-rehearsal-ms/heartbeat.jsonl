@@ -1,0 +1,2 @@
+{"ts":"2026-12-19T14:34:08.296Z","pid":32766,"unit":null,"step":null,"elapsedSeconds":0,"hidIdleSeconds":837.1,"power":"battery","diskFreeGB":48.2}
+{"ts":"2026-12-19T14:39:09.076Z","pid":32766,"unit":"_report","step":"reporter.call","elapsedSeconds":0,"hidIdleSeconds":1137.8,"power":"battery","diskFreeGB":48}

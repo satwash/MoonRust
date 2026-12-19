@@ -3055,3 +3055,9 @@ Now three things at once: SonarQube, the fill-the-night session, and a **second 
 **19:48:** session 07 is committed and pushed (`37344dc`). Fill-the-night and the second real port are both running.
 
 **SonarQube is fully clean again:** gate OK, 0 open issues. The quota fix also works on the real service: the second port saw the used-up main model and switched to the backup after 4 seconds, not 3.5 minutes.
+
+**20:05:** fill-the-night is committed and pushed (`692f741`), and the rehearsal is running, ending within 30 minutes. The Mac is still on battery (90%).
+
+SonarQube after fill-the-night: gate OK, 89.1% new-code coverage, 0 open issues. The rehearsal is porting with the backup model.
+
+All three attempts stopped on those two small items. So I'm running another short rehearsal **starting from this 1,193-case code**, which only needs the two fixes. Saving the evidence first.
