@@ -68,8 +68,16 @@ function isCleanDiff({ exitCode, report }: RustAnythingResult, expected: number)
   return exitCode === 0 && all && diff.failed === 0 && (diff.missing?.length ?? 0) === 0;
 }
 
-/** Build, then diff, then the gate only when the diff is clean. */
+/**
+ * Regenerate the bindings, build, diff, then the gate only when the diff is clean. The refresh comes
+ * first so that nothing the Porter left in the bindings is ever built or run.
+ */
 async function verify(context: UnitContext): Promise<Verdict> {
+  const refresh = await rustAnything(context, "refresh");
+  if (refresh.exitCode !== 0) {
+    const output = `${refresh.stdout}${refresh.stderr}`.slice(-4000);
+    return { passed: false, reason: "refresh failed", evidence: `rust-anything refresh failed:\n${output}` };
+  }
   const build = await rustAnything(context, "build");
   if (build.exitCode !== 0) {
     return { passed: false, reason: "build failed", evidence: buildEvidence(`${build.stdout}${build.stderr}`) };

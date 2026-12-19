@@ -12,7 +12,7 @@
   "watchdog": { "heartbeatSeconds": 300, "stuckStepSeconds": 1800, "nightBudgetSeconds": 25200, "stopFile": "STOP" },
   "watchmen": { "model": "gemini-3.5-flash-lite", "maxModelCallsPerNight": 30 },
   "rustAnything": {
-    "allowedCommands": ["build", "diff", "fuzz", "gate", "bench"],
+    "allowedCommands": ["refresh", "build", "diff", "fuzz", "gate", "bench"],
     "forbiddenFlags": [
       "--accept-known-diffs", "--accept-known-failures", "--accept-smaller-recording", "--accept-dropped",
       "--accept-missing-baseline", "--held-out-cases", "--float-tolerance", "--allow-large-tolerance",

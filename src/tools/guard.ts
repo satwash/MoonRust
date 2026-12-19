@@ -98,8 +98,14 @@ function walk(root: string, skip: (path: string, name: string, isDirectory: bool
   return found;
 }
 
+/**
+ * What `rust-anything refresh` regenerates from `port.rs` in a napi crate (it keeps hand edits in
+ * `Cargo.toml`). `verify-n` runs it before the build, so anything else written here is lost.
+ */
+const REFRESHED = ["src/lib.rs", "src/js.rs", "src/wire.rs", "index.cjs"];
+
 function mayEdit(path: string, crate: string): boolean {
-  const own = [`${crate}/src/port.rs`, `${crate}/Cargo.lock`, `${crate}/Cargo.toml`];
+  const own = ["src/port.rs", "Cargo.lock", "Cargo.toml", ...REFRESHED].map((name) => `${crate}/${name}`);
   return own.includes(path) || path.startsWith(`${crate}/src/port/`);
 }
 

@@ -2,7 +2,7 @@ import { symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { buildEvidence, diffEvidence, EVIDENCE_CAP, gateEvidence, gateSummary } from "../src/tools/evidence.ts";
-import { logLines, porterProgram, renderPrompt } from "../src/tools/porter.ts";
+import { logLines, porterProgram, quotaGone, renderPrompt } from "../src/tools/porter.ts";
 import { put, tempDir } from "./helpers.ts";
 
 describe("the Porter's prompt and command", () => {
@@ -18,6 +18,21 @@ describe("the Porter's prompt and command", () => {
       process.execPath,
       "/r/test/fake-porter.mjs",
     ]);
+  });
+
+  it.each([
+    ["18h28m36.07s", 66_516.07],
+    ["1m30s", 90],
+    ["500ms", 0.5],
+    ["1.5h.", 5400],
+  ])("reads a retry delay of %s as %d s", (delay, seconds) => {
+    const error = `Please retry in ${delay}`;
+    expect(quotaGone(error, seconds - 0.001)).toBe(true);
+    expect(quotaGone(error, seconds + 0.001)).toBe(false);
+  });
+
+  it("does not read a long number without a unit as a delay", () => {
+    expect(quotaGone(`retry in ${"1".repeat(100_000)}`, 0)).toBe(false);
   });
 
   it("does not read a log through a symlink", () => {

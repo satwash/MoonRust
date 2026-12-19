@@ -39,3 +39,5 @@ Add to the morning report, from the ledger only: hours spent after the first pas
 With the stand-in Porter and a fake rust-anything, and short config values: fuzz runs until the deadline; a mismatch leads to one fix attempt with the higher expected count; a fix that keeps failing parks the unit; a kill in the middle of a batch restores the case file and redoes only that batch; no PASSED unit ends the night at once; STOP ends the fill; the report is written before the budget ends.
 
 Then run it once for real on `ms` with a short budget if `ms` has a passing port, and paste the output into `docs/tirion-log.md`. If it has none, say so there and skip this.
+
+Since this prompt was written: the morning report and watchmen exist (`src/report/`), `verify-n` runs `refresh` before building, a used-up model quota is remembered in the ledger, and the viewer prints MISSING for the report reserve (show `fill.reportReserveSeconds` there). Keep the session lean: read only what you need and end with at most 10 lines. The tests that call `/bin/ps` fail inside your sandbox; that is known.

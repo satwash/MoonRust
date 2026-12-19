@@ -34,6 +34,9 @@ export interface PorterLog {
 const fakeRustAnything = (log: string): string => `
 echo "$PWD|$CARGO_HOME|$CARGO_TARGET_DIR|\${GEMINI_API_KEY-unset}|$*" >>'${log}'
 case "$1" in
+  refresh)
+    if grep -q NOREFRESH "$2/src/port.rs"; then echo 'error: unsupported type in the signature of parse' >&2; exit 1; fi
+    echo '// regenerated' >"$2/src/lib.rs" ;;
   build)
     if grep -q NOBUILD "$2/src/port.rs"; then echo 'error[E0308]: mismatched types' >&2; exit 101; fi ;;
   diff)

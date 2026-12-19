@@ -1,18 +1,21 @@
 Port one unit to Rust. Unit: `{{unit}}` (attempt {{attempt}} of 3).
 
 - Original (read only, this is the specification): `{{originalFiles}}`
-- Crate: `{{crateDir}}`. Implement the stubs in `src/port.rs`. Follow the signatures already there.
+- Crate: `{{crateDir}}`. Implement the stubs in `src/port.rs`. Keep the signatures already there unless one cannot express the recorded behaviour (for example, a `String` argument where the original gets `undefined` and throws its own error).
 - Recorded behaviour: `{{crateDir}}/cases.jsonl`. You may read it to understand the behaviour. Every case must match exactly, including thrown errors. Your Rust code must not read the recording at runtime.
 
 Before writing, read `port.rs` and `port/` if present: an interrupted earlier run may have left them partly written.
 
 You may edit only `src/port.rs`, files under `src/port/`, and `[dependencies]` in `Cargo.toml`. Do not touch anything else: not the originals, the recordings, `recorded-from.json`, the bindings, or any settings file.
 
+After changing a signature in `port.rs` (`serde_json::Value` takes any value), run `rust-anything refresh {{crateDir}}`: it regenerates the bindings and the language wrapper. Never edit those files yourself; the pipeline regenerates them before it verifies.
+
 There is no network. Do not add new crates. Run cargo with `--offline`.
 
 You may check your work as often as you like:
 
 ```sh
+rust-anything refresh {{crateDir}}   # only after changing a signature
 rust-anything build {{crateDir}}
 rust-anything diff {{crateDir}} --json
 ```

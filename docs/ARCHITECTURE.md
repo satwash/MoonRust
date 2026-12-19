@@ -20,7 +20,7 @@ watchdog (rules, no model): supervises the shift process
 - Omega owns the loop. Do not use `rust-anything go`.
 - One step per superstep. Attempts are unrolled; a `port-n` does nothing when the unit already passed or was parked.
 - `fetch` = `cargo fetch` for the crate, so later builds need no network.
-- `verify-n` = the build-config check (Guards), `rust-anything build`, then `diff --json`, then `gate --json` only if the diff is clean. After 3 attempts the unit is **parked** with the reason. Gate failures share that budget. Provider errors are not attempts (below).
+- `verify-n` = the build-config check (Guards), `rust-anything refresh` (the bindings are regenerated from `port.rs`, never trusted), `rust-anything build`, then `diff --json`, then `gate --json` only if the diff is clean. After 3 attempts the unit is **parked** with the reason. Gate failures share that budget. Provider errors are not attempts (below).
 - Under 30 watchman model calls per night, enforced by a counter in the ledger.
 
 ## Provider errors
@@ -85,7 +85,7 @@ Evidence: `docs/evidence/`.
 | `start` | open the unit's state | keyed ledger append |
 | `fetch` | `cargo fetch` | only fills the cargo cache |
 | `port-n` | snapshot, run Tirion, run the guard | skips if passed or parked; stops its own leftover Tirion first; snapshot written only if absent; same session id |
-| `verify-n` | build-config check, build, diff, gate | read-only apart from build outputs and rust-anything's evidence |
+| `verify-n` | build-config check, refresh, build, diff, gate | refresh regenerates the same bindings from the same `port.rs`; otherwise only build outputs and rust-anything's evidence |
 | `shift-lead` | one model call | decision recorded once per unit; a recorded decision is reused |
 | `bench` | `bench --json`, only for a passing unit | overwrites its own result |
 | `record` | final verdict line | keyed ledger append |
@@ -115,7 +115,8 @@ Kill a recorded PID only if its command line carries this night id or session id
 
 - rust-anything commands and flags come from the allow and forbid lists in `moonrust.config.json`.
 - The verify and bench steps run the real `rust-anything` by absolute path, never the Porter's wrapper.
-- The Porter may change only `src/port.rs`, `src/port/**`, `Cargo.lock`, and the `[dependencies]` table of `Cargo.toml`, where no `path`, `git` or `registry` source may appear that was not in the snapshot (such a crate's `build.rs` would run during verify, outside the Porter's sandbox). Build outputs (`target/`, `*.node`, `.rust-anything/`) and each repo's `rust/audit.jsonl` (`gate` appends to it) are ignored, as is `.DS_Store` outside a crate's `src/`. Every other file in the **whole targets repo**, other units included (skip `node_modules/`), is compared with a snapshot taken before `port-n` first starts Tirion (`runs/<night>/<unit>/baseline-<n>.json`). A rerun after a kill reuses that snapshot, so an edit made before the kill is still caught.
+- The Porter may change a signature in `port.rs` and then run `rust-anything refresh <crate>`; it never edits the bindings itself. In a napi crate `refresh` rewrites `src/lib.rs`, `src/js.rs`, `src/wire.rs` and `index.cjs` (checked with 6.1.0 on the `ms` crate; it keeps hand edits in `Cargo.toml`). The guard lets these four change, and `verify-n` regenerates them before anything is built or run. Other crate kinds are not checked: their files would be violations.
+- Apart from those four, the Porter may change only `src/port.rs`, `src/port/**`, `Cargo.lock`, and the `[dependencies]` table of `Cargo.toml`, where no `path`, `git` or `registry` source may appear that was not in the snapshot (such a crate's `build.rs` would run during verify, outside the Porter's sandbox). Build outputs (`target/`, `*.node`, `.rust-anything/`) and each repo's `rust/audit.jsonl` (`gate` appends to it) are ignored, as is `.DS_Store` outside a crate's `src/`. Every other file in the **whole targets repo**, other units included (skip `node_modules/`), is compared with a snapshot taken before `port-n` first starts Tirion (`runs/<night>/<unit>/baseline-<n>.json`). A rerun after a kill reuses that snapshot, so an edit made before the kill is still caught.
 - The snapshot also holds these files of the unit's crate, although most of them live in the ignored `.rust-anything/`. Changing, creating or deleting one is a violation:
 
   | File | rust-anything 6.1.0 keeps there |
@@ -130,7 +131,7 @@ Kill a recorded PID only if its command line carries this night id or session id
 - **Build config** (checked before each `verify-n`; a hit parks the unit): no `.cargo/config*` or `rust-toolchain*` in any folder from the crate up to the targets repo root, and `$CARGO_HOME/config*` unchanged since the `port-n` snapshot (appearing counts). Folders above the targets repo are not checked: the hook and the sandbox keep the Porter from writing there.
 - **Porter hook** (the boundary for the Porter's tools): the Porter runs with `--hooks-config` naming a `PreToolUse` hook, matcher `*`, that code writes to `.porter-home/` before each run. It exits 2, and logs the refusal, for: a `Bash` call with `sandbox_permissions` other than `use_default`, or with `sandbox_write_paths`; `Write` or `Edit` on anything but `src/port.rs`, `src/port/**`, `Cargo.toml` and `Cargo.lock` of this unit's crate (resolved paths); `read_slice` (also named `Read`), `Grep` or `Glob` outside the targets repo; any other tool name; and **any error of its own**. Its command ends `|| exit 2`. If a run made tool calls but the hook logged none, the unit is parked.
 - Second layer: the Porter runs with `--access auto --no-subagents`, and its settings let Auto's reviewer approve nothing.
-- **Porter wrapper**: before each `port-n`, code writes `.porter-home/bin/rust-anything` for that unit and puts that folder first on the Porter's `PATH`. It passes only `build <crate>` and `diff <crate> --json`, for this unit's crate, to the real binary. Anything else exits 1 and is appended to `<crate>/.rust-anything/porter-refused.log`; `port-n` moves those lines into the ledger. It stops mistakes, not a determined agent (the real binary can still be called by path): the guard and `verify-n` are the protection.
+- **Porter wrapper**: before each `port-n`, code writes `.porter-home/bin/rust-anything` for that unit and puts that folder first on the Porter's `PATH`. It passes only `build <crate>`, `refresh <crate>` and `diff <crate> --json`, for this unit's crate, to the real binary. Anything else exits 1 and is appended to `<crate>/.rust-anything/porter-refused.log`; `port-n` moves those lines into the ledger. It stops mistakes, not a determined agent (the real binary can still be called by path): the guard and `verify-n` are the protection.
 - `allow(` or `#[expect(` anywhere in `port.rs` or `src/port/**` is a violation. (The generated bindings contain `allow(` and are not checked.)
 - A violation parks the unit.
 - The Porter runs with `inheritEnv: false` and exactly `HOME`, `PATH`, `TIRION_HOME`, `GEMINI_API_KEY`, `CARGO_HOME`, `RUSTUP_HOME`. `TIRION_HOME` is `.porter-home/`; `config/porter-tirion-settings.toml` is copied to `.porter-home/config/user-settings.toml`. `PATH` starts with `.porter-home/bin`.

@@ -36,7 +36,8 @@ describe("a unit", { timeout: 60_000 }, () => {
     });
     expect(made.data("port-1")).toMatchObject({ exitCode: 0, outcome: "completed", modelRequests: 1 });
     expect(made.data("port-1")?.["seconds"]).toEqual(expect.any(Number));
-    expect(made.rustAnythingCalls().map((call) => call.command)).toEqual(["build", "diff", "build", "diff", "build", "diff"]);
+    const verified = ["refresh", "build", "diff"];
+    expect(made.rustAnythingCalls().map((call) => call.command)).toEqual([...verified, ...verified, ...verified]);
     expect(existsSync(join(made.unitDir, "checkpoint.json"))).toBe(true);
     expect(existsSync(join(made.unitDir, "journal"))).toBe(true);
     expect(existsSync(join(made.unitDir, "porter.pid"))).toBe(false);
@@ -64,6 +65,7 @@ describe("a unit", { timeout: 60_000 }, () => {
     expect(made.steps().slice(2)).toEqual(["port-1 1 done", "verify-1 1 passed", "bench 1 done", "record 1 passed"]);
     expect(made.porterCalls()).toHaveLength(1);
     expect(made.rustAnythingCalls().map((call) => call.args)).toEqual([
+      "refresh rust/index-rs",
       "build rust/index-rs",
       "diff rust/index-rs --json",
       "gate rust/index-rs --json",
@@ -89,7 +91,7 @@ describe("a unit", { timeout: 60_000 }, () => {
         key: "unset",
       });
     }
-    expect(made.rustAnythingCalls()).toHaveLength(4);
+    expect(made.rustAnythingCalls()).toHaveLength(5);
   });
 
   it("gives the Porter exactly the listed environment, the flags and the task", async () => {
@@ -130,6 +132,7 @@ describe("a unit", { timeout: 60_000 }, () => {
   it.each([
     ["GATEFAIL", "shrink it", "gate failed: size"],
     ["NOBUILD", "error[E0308]: mismatched types", "build failed"],
+    ["NOREFRESH", "unsupported type in the signature of parse", "refresh failed"],
   ])("tells the next attempt why %s failed", async (marker, evidence, reason) => {
     const made = shiftProject([{ write: { [PORT]: `// ${marker}\n` } }, passing]);
     await made.run();

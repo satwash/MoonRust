@@ -17,7 +17,7 @@ const quote = (value: string): string => `'${value.replaceAll("'", String.raw`'\
 
 function script(real: string, crate: string, log: string): string {
   return `#!/bin/sh
-# Written by Moonrust. Passes 'build <crate>' and 'diff <crate> --json' for one crate, nothing else.
+# Written by Moonrust. Passes 'build <crate>', 'refresh <crate>' and 'diff <crate> --json' for one crate, nothing else.
 unset CDPATH
 real=${quote(real)}
 crate=${quote(crate)}
@@ -27,7 +27,7 @@ same_crate() {
   [ -n "$1" ] && [ -d "$1" ] && [ "$(cd -P -- "$1" 2>/dev/null && pwd -P)" = "$crate" ]
 }
 
-if [ "$#" -eq 2 ] && [ "$1" = build ] && same_crate "$2"; then
+if [ "$#" -eq 2 ] && { [ "$1" = build ] || [ "$1" = refresh ]; } && same_crate "$2"; then
   exec "$real" "$@"
 fi
 if [ "$#" -eq 3 ] && [ "$1" = diff ] && [ "$3" = --json ] && same_crate "$2"; then
@@ -36,7 +36,7 @@ fi
 
 mkdir -p "$(dirname "$log")"
 printf '%s refused: rust-anything %s\\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(printf '%s' "$*" | tr '\\r\\n' '  ')" >>"$log"
-echo "rust-anything: only 'build <crate>' and 'diff <crate> --json' are allowed here, for your own crate" >&2
+echo "rust-anything: only 'build <crate>', 'refresh <crate>' and 'diff <crate> --json' are allowed here, for your own crate" >&2
 exit 1
 `;
 }

@@ -22,7 +22,7 @@ function fixture() {
 }
 
 describe("Porter wrapper", () => {
-  it.each([["build"], ["diff", "--json"]])("passes %s through with the same exit code", (command, ...flags) => {
+  it.each([["build"], ["refresh"], ["diff", "--json"]])("passes %s through with the same exit code", (command, ...flags) => {
     const { crateDir, run, reached, log } = fixture();
     const result = run([command, crateDir, ...flags]);
     expect(result).toMatchObject({ status: 7, stdout: "out\n" });
@@ -43,6 +43,11 @@ describe("Porter wrapper", () => {
     ["gate", (crate: string) => ["gate", crate, "--json"]],
     ["an extra flag", (crate: string) => ["diff", crate, "--json", "--write-known-failures"]],
     ["an extra build flag", (crate: string) => ["build", crate, "--force"]],
+    ["refresh with --batch", (crate: string) => ["refresh", crate, "--batch", "parse:str"]],
+    ["refresh with --no-batch", (crate: string) => ["refresh", crate, "--no-batch", "parse"]],
+    ["refresh with a flag for the crate", () => ["refresh", "--batch=parse:str"]],
+    ["refresh of another crate", (crate: string) => ["refresh", join(crate, "../other")]],
+    ["refresh without a crate", () => ["refresh"]],
     ["a missing --json", (crate: string) => ["diff", crate]],
     ["a flag before the crate", (crate: string) => ["diff", "--json", crate]],
     ["another crate", (crate: string) => ["build", join(crate, "../other")]],

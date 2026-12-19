@@ -19,7 +19,11 @@ const UNIT_SECONDS: Record<string, number> = { h: 3600, m: 60, s: 1, ms: 0.001 }
 /** The delay in "Please retry in 18h28m36.07s", or 0 when the error names none. */
 function retryDelaySeconds(error: string): number {
   const delay = /retry in ([\d.hms]+)/i.exec(error)?.[1] ?? "";
-  return [...delay.matchAll(/([\d.]+)(ms|h|m|s)/g)].reduce((sum, [, count, unit]) => sum + Number(count) * (UNIT_SECONDS[unit ?? ""] ?? 0), 0);
+  // Number, unit, number, unit, ..., rest. Splitting on the units cannot backtrack.
+  const parts = delay.split(/(ms|h|m|s)/);
+  let seconds = 0;
+  for (let at = 1; at < parts.length; at += 2) seconds += Number(parts[at - 1]) * (UNIT_SECONDS[parts[at] ?? ""] ?? 0);
+  return seconds;
 }
 
 /** True when waiting cannot help tonight: the daily quota is used up, or the named delay outlasts the night. */

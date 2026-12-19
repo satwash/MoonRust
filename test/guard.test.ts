@@ -81,7 +81,9 @@ describe("what the Porter may change", () => {
     ["a file in the targets repo root", "README.md"],
     ["an audit log outside a unit's repo", "rust/audit.jsonl"],
     ["the recording", `${crate}/cases.jsonl`],
-    ["a binding", `${crate}/src/lib.rs`],
+    ["a helper refresh does not write", `${crate}/src/utf16.rs`],
+    ["another wrapper file", `${crate}/index.d.ts`],
+    ["another unit's binding", "py/colorsys/rust/colorsys-rs/src/lib.rs"],
     ["a new source file", `${crate}/src/extra.rs`],
     ["a folder named target among the sources", `${crate}/src/target/x.rs`],
     ["a node_modules folder among the sources", `${crate}/src/node_modules/x.rs`],
@@ -92,6 +94,24 @@ describe("what the Porter may change", () => {
     const before = takeSnapshot(target, cargoHome);
     put(targetsDir, path, "tampered");
     expect(checkChanges(before, target).map((violation) => violation.path)).toEqual([path]);
+  });
+
+  const refreshed = ["src/lib.rs", "src/js.rs", "src/wire.rs", "index.cjs"];
+
+  it("allows what `rust-anything refresh` rewrites", () => {
+    const { target, cargoHome, inCrate } = fixture();
+    const before = takeSnapshot(target, cargoHome);
+    for (const file of refreshed) inCrate(file, "regenerated");
+    expect(checkChanges(before, target)).toEqual([]);
+  });
+
+  it.each(refreshed)("refuses a symlink at %s, which refresh would be writing to", (file) => {
+    const { target, cargoHome, inCrate, crateDir } = fixture();
+    inCrate(file, "generated");
+    const before = takeSnapshot(target, cargoHome);
+    rmSync(join(crateDir, file));
+    symlinkSync("/dev/null", join(crateDir, file));
+    expect(checkChanges(before, target)).toEqual([{ path: `${crate}/${file}`, reason: "is a symlink" }]);
   });
 
   it("ignores .DS_Store outside a crate's src/", () => {
