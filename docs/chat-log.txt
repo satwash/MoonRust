@@ -2141,3 +2141,33 @@ The chat log holds 152 messages, with no email or home path in it. Tirion has al
 All **272 tests pass** and typecheck is clean. Committing Tirion's fixes and pushing, to see whether the gate passes now.
 
 While CI runs: the chat log is at `docs/chat-log.txt`. It will go up together with the gate result.
+
+The gate **passes** again, with 0 open issues. Recording that, refreshing the chat log and pushing.
+
+**Part 2 is finished, and the gate passes** with 0 open issues. It's all pushed, with 272 tests passing on my run.
+
+**Chat log:** it's in [docs/chat-log.txt](MoonRust/docs/chat-log.txt), on GitHub, and I'll update it with every commit. It holds our messages only, without command output. I checked it for your Gemini key, email address and home folder path and found none. The repo is public, so judges and other teams can read it too, including our strategy talk and the plan you pasted on day one.
+
+**Next is part 3**, the morning report, with the diagram and the who-did-what tree. **This is the one to record:**
+
+1. Close the `.env` file and any personal tabs.
+2. Press **Cmd+Shift+5** and start recording the screen.
+3. Tell me, and I'll start Tirion and open the live window for you.
+
+Want me to start part 3 once your recording is on?
+
+===== Owner · 2026-12-19 13:36 =====
+
+still running?
+
+===== Claude Code · 2026-12-19 13:36 =====
+
+No, nothing is building right now. Part 2 has finished.
+
+If your Terminal window still looks active, it's only the **live view** of part 2's old log, waiting for new lines. You can close it.
+
+I'm waiting for you before part 3. Start your screen recording (**Cmd+Shift+5**), with `.env` closed, then say **go**. I'll start Tirion and open a new live window.
+
+===== Owner · 2026-12-19 13:37 =====
+
+did you committed and pushed
