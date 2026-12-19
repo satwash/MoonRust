@@ -1,0 +1,2 @@
+{"ts":"2026-12-19T07:41:48.349Z","model":"gemini-3.6-flash","ok":false,"httpStatus":null,"seconds":60}
+{"ts":"2026-12-19T07:42:48.366Z","model":"gemini-3.5-flash-lite","ok":true,"httpStatus":200,"seconds":0.5}
