@@ -85,6 +85,7 @@ describe("watchdog", { timeout: 20_000 }, () => {
     const { options, childPid } = project(`background();`);
     await runWatchdog(options);
     await until(() => !isAlive(childPid()));
+    expect(isAlive(childPid())).toBe(false);
   });
 
   it("restarts a crashed shift", async () => {

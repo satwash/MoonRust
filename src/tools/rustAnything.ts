@@ -55,7 +55,11 @@ export async function runRustAnything(call: RustAnythingCall): Promise<RustAnyth
   return new Promise((resolve, reject) => {
     execFile(call.bin, args, options, (error, stdout, stderr) => {
       // A string code (ENOENT, output too large) means there is no exit status to report.
-      if (typeof error?.code === "string") return reject(error);
+      if (typeof error?.code === "string") {
+        // Node's callback type drops the `Error` base; the value itself is one.
+        const failure: Error = error;
+        return reject(failure);
+      }
       const exitCode = error === null ? 0 : (error.code ?? null);
       resolve({ args, exitCode, stdout, stderr, report: parseReport(call.command, stdout) });
     });

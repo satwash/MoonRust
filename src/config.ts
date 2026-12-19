@@ -121,7 +121,7 @@ function parseUnit(value: unknown, index: number): Unit {
 }
 
 function parseUnits(root: Fields): Unit[] {
-  const units = root.list("units").map(parseUnit);
+  const units = root.list("units").map((unit, index) => parseUnit(unit, index));
   if (new Set(units.map((unit) => unit.id)).size !== units.length) root.fail("units", "a list with unique ids");
   return units;
 }
