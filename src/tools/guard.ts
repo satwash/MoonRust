@@ -3,19 +3,23 @@ import { createHash } from "node:crypto";
 import { lstatSync, readdirSync, readFileSync, readlinkSync, statSync, type Stats } from "node:fs";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { readIfExists, writeRunFile } from "../state/files.ts";
-import { outsideDependencies } from "./cargoToml.ts";
+import { dependencySources, outsideDependencies } from "./cargoToml.ts";
 
 export interface GuardTarget {
-  /** The unit's repo. */
-  repoDir: string;
-  /** The unit's crate, relative to `repoDir`. */
+  /** The whole targets repo. */
+  targetsDir: string;
+  /** The unit's crate, relative to `targetsDir`. */
   crate: string;
+  /** Every unit's repo, relative to `targetsDir`: `gate` appends to each one's `rust/audit.jsonl`. */
+  repos: string[];
 }
 
 /** Hashes only, so a snapshot holds no file content and no absolute path. */
 export interface Snapshot {
   files: Record<string, string>;
   cargoToml: string;
+  /** Hashes of the dependencies taken from a path, git or another registry. */
+  cargoSources: string[];
   cargoHome: Record<string, string>;
 }
 
@@ -66,12 +70,12 @@ function listDir(path: string): string[] {
   }
 }
 
-function isIgnored(path: string, name: string, isDirectory: boolean, crate: string): boolean {
-  // Inside the crate's sources nothing is skipped, or a file could hide there.
-  if (path.startsWith(`${crate}/src/`)) return false;
+function isIgnored(path: string, name: string, isDirectory: boolean, repos: string[]): boolean {
+  // Inside any `src/` nothing is skipped, or a file could hide there.
+  if (`/${path}`.includes("/src/")) return false;
   if (name === "node_modules" || name === ".git") return true;
   if (isDirectory) return name === "target" || name === ".rust-anything";
-  return name.endsWith(".node") || path === "rust/audit.jsonl";
+  return name.endsWith(".node") || repos.some((repo) => path === join(repo, "rust/audit.jsonl"));
 }
 
 /** Every file and symlink under `root`, as "/"-separated paths relative to it. */
@@ -91,24 +95,25 @@ function mayEdit(path: string, crate: string): boolean {
   return own.includes(path) || path.startsWith(`${crate}/src/port/`);
 }
 
-function repoFiles(target: GuardTarget): string[] {
-  return walk(target.repoDir, (path, name, isDirectory) => isIgnored(path, name, isDirectory, target.crate));
+function targetFiles(target: GuardTarget): string[] {
+  return walk(target.targetsDir, (path, name, isDirectory) => isIgnored(path, name, isDirectory, target.repos));
 }
 
 function protectedFiles(target: GuardTarget): Record<string, string> {
   const watched = WATCHED_CRATE_FILES.map((name) => `${target.crate}/${name}`);
-  const paths = [...repoFiles(target).filter((path) => !mayEdit(path, target.crate)), ...watched];
+  const paths = [...targetFiles(target).filter((path) => !mayEdit(path, target.crate)), ...watched];
   const files: Record<string, string> = {};
   for (const path of paths) {
-    const hash = fingerprint(join(target.repoDir, path));
+    const hash = fingerprint(join(target.targetsDir, path));
     if (hash !== undefined) files[path] = hash;
   }
   return files;
 }
 
-function cargoTomlHash(target: GuardTarget): string | undefined {
-  const source = readIfExists(join(target.repoDir, target.crate, "Cargo.toml"));
-  return source === undefined ? undefined : sha256(outsideDependencies(source));
+function cargoToml(target: GuardTarget): { hash: string; sources: string[] } | undefined {
+  const source = readIfExists(join(target.targetsDir, target.crate, "Cargo.toml"));
+  if (source === undefined) return undefined;
+  return { hash: sha256(outsideDependencies(source)), sources: dependencySources(source).map(sha256) };
 }
 
 function cargoHomeConfig(cargoHome: string): Record<string, string> {
@@ -123,9 +128,14 @@ function cargoHomeConfig(cargoHome: string): Record<string, string> {
 }
 
 export function takeSnapshot(target: GuardTarget, cargoHome: string): Snapshot {
-  const cargoToml = cargoTomlHash(target);
-  if (cargoToml === undefined) throw new Error(`guard: no Cargo.toml in ${target.crate}`);
-  return { files: protectedFiles(target), cargoToml, cargoHome: cargoHomeConfig(cargoHome) };
+  const manifest = cargoToml(target);
+  if (manifest === undefined) throw new Error(`guard: no Cargo.toml in ${target.crate}`);
+  return {
+    files: protectedFiles(target),
+    cargoToml: manifest.hash,
+    cargoSources: manifest.sources,
+    cargoHome: cargoHomeConfig(cargoHome),
+  };
 }
 
 /** Reads the baseline at `path`, or takes it and writes it. A rerun after a kill keeps the first one. */
@@ -149,15 +159,15 @@ function compare(before: Record<string, string>, after: Record<string, string>):
 
 /** What the Porter may edit still has to be a plain file without banned attributes. */
 function editableViolations(target: GuardTarget): Violation[] {
-  const editable = repoFiles(target).filter((path) => mayEdit(path, target.crate));
+  const editable = targetFiles(target).filter((path) => mayEdit(path, target.crate));
   const links = editable
-    .filter((path) => statOf(join(target.repoDir, path))?.isSymbolicLink())
+    .filter((path) => statOf(join(target.targetsDir, path))?.isSymbolicLink())
     .map((path) => ({ path, reason: "is a symlink" }));
   return [...links, ...bannedAttributes(target)];
 }
 
 function bannedAttributes(target: GuardTarget): Violation[] {
-  const src = join(target.repoDir, target.crate, "src");
+  const src = join(target.targetsDir, target.crate, "src");
   const inPort = statOf(join(src, "port"))?.isDirectory() ? walk(join(src, "port"), () => false) : [];
   const files = ["port.rs", ...inPort.map((path) => `port/${path}`)];
   return files.flatMap((file) => {
@@ -173,10 +183,13 @@ function bannedAttributes(target: GuardTarget): Violation[] {
 /** What changed since the snapshot that the Porter had no right to change. */
 export function checkChanges(snapshot: Snapshot, target: GuardTarget): Violation[] {
   const violations = [...compare(snapshot.files, protectedFiles(target)), ...editableViolations(target)];
-  const cargoToml = cargoTomlHash(target);
-  if (cargoToml !== snapshot.cargoToml) {
-    const reason = cargoToml === undefined ? "deleted" : "changed outside [dependencies]";
-    violations.push({ path: `${target.crate}/Cargo.toml`, reason });
+  const path = `${target.crate}/Cargo.toml`;
+  const manifest = cargoToml(target);
+  if (manifest?.hash !== snapshot.cargoToml) {
+    violations.push({ path, reason: manifest === undefined ? "deleted" : "changed outside [dependencies]" });
+  }
+  if (manifest?.sources.some((source) => !snapshot.cargoSources.includes(source))) {
+    violations.push({ path, reason: "new path, git or registry dependency" });
   }
   return violations;
 }

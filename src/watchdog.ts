@@ -14,7 +14,7 @@ import { recordPid, stopRecorded, terminate } from "./tools/processes.ts";
 
 export const WATCHDOG_UNIT = "_watchdog";
 /** Ledger statuses of lines written in the middle of a step. STOP does not count them as a finished step. */
-export const INTERIM_STATUSES = ["retry", "switch"];
+export const INTERIM_STATUSES = ["retry", "switch", "refused"];
 const MAX_RESTARTS = 3;
 
 export interface WatchdogOptions {

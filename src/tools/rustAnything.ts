@@ -11,6 +11,7 @@ export interface RustAnythingCall {
   flags?: string[];
   policy: RustAnythingPolicy;
   env?: NodeJS.ProcessEnv;
+  cwd?: string;
 }
 
 export interface RustAnythingResult {
@@ -51,7 +52,7 @@ function parseReport(command: string, stdout: string): unknown {
 /** Runs the call. A non-zero exit is a result; only a refusal or a failure to run throws. */
 export async function runRustAnything(call: RustAnythingCall): Promise<RustAnythingResult> {
   const args = rustAnythingArgs(call);
-  const options = { env: call.env, maxBuffer: 64 * 1024 * 1024, encoding: "utf8" as const };
+  const options = { env: call.env, cwd: call.cwd, maxBuffer: 64 * 1024 * 1024, encoding: "utf8" as const };
   return new Promise((resolve, reject) => {
     execFile(call.bin, args, options, (error, stdout, stderr) => {
       // A string code (ENOENT, output too large) means there is no exit status to report.

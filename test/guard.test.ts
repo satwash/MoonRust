@@ -4,24 +4,26 @@ import { describe, expect, it } from "vitest";
 import { checkBuildConfig, checkChanges, snapshotOnce, takeSnapshot, WATCHED_CRATE_FILES } from "../src/tools/guard.ts";
 import { put, tempDir } from "./helpers.ts";
 
-const crate = "rust/index-rs";
+const repo = "ts/ms";
+const crate = `${repo}/rust/index-rs`;
+const inRepo = (path: string) => `${repo}/${path}`;
 const manifest = '[package]\nname = "x"\n\n[dependencies]\nserde = "1"\n';
 
 /** A small targets repo like moonrust-targets, with a unit in ts/ms. */
 function fixture() {
   const targetsDir = tempDir();
-  const repoDir = join(targetsDir, "ts/ms");
+  const repoDir = join(targetsDir, repo);
   const cargoHome = tempDir();
   put(repoDir, "src/index.ts", "export const ms = 1;\n");
   put(repoDir, "package.json", "{}");
-  put(repoDir, `${crate}/Cargo.toml`, manifest);
-  put(repoDir, `${crate}/Cargo.lock`, "lock");
-  put(repoDir, `${crate}/src/port.rs`, "// stub\n");
-  put(repoDir, `${crate}/src/lib.rs`, "#[allow(dead_code)]\nmod port;\n");
-  put(repoDir, `${crate}/cases.jsonl`, "{}\n");
-  const target = { repoDir, crate };
-  const inCrate = (path: string, content = "") => put(repoDir, `${crate}/${path}`, content);
-  return { targetsDir, repoDir, cargoHome, target, inCrate, crateDir: join(repoDir, crate) };
+  put(targetsDir, `${crate}/Cargo.toml`, manifest);
+  put(targetsDir, `${crate}/Cargo.lock`, "lock");
+  put(targetsDir, `${crate}/src/port.rs`, "// stub\n");
+  put(targetsDir, `${crate}/src/lib.rs`, "#[allow(dead_code)]\nmod port;\n");
+  put(targetsDir, `${crate}/cases.jsonl`, "{}\n");
+  const target = { targetsDir, crate, repos: [repo, "py/colorsys"] };
+  const inCrate = (path: string, content = "") => put(targetsDir, `${crate}/${path}`, content);
+  return { targetsDir, repoDir, cargoHome, target, inCrate, crateDir: join(targetsDir, crate) };
 }
 
 describe("watched rust-anything files", () => {
@@ -57,6 +59,7 @@ describe("watched rust-anything files", () => {
 describe("what the Porter may change", () => {
   it("allows port.rs, port/, Cargo.lock, [dependencies] and build outputs", () => {
     const { target, cargoHome, inCrate, repoDir } = fixture();
+    put(target.targetsDir, "py/colorsys/rust/audit.jsonl", "");
     const before = takeSnapshot(target, cargoHome);
     inCrate("src/port.rs", "pub fn ms() {}\n");
     inCrate("src/port/deep/parse.rs", "pub fn parse() {}\n");
@@ -67,11 +70,16 @@ describe("what the Porter may change", () => {
     inCrate(".rust-anything/last-diff.json", "{}");
     put(repoDir, "rust/audit.jsonl", "{}");
     put(repoDir, "node_modules/a/index.js", "x");
+    put(target.targetsDir, "py/colorsys/rust/audit.jsonl", "{}");
     expect(checkChanges(before, target)).toEqual([]);
   });
 
   it.each([
-    ["the original", "src/index.ts"],
+    ["the original", inRepo("src/index.ts")],
+    ["another unit's port", "py/colorsys/rust/colorsys-rs/src/port.rs"],
+    ["another unit's recording", "py/colorsys/rust/colorsys-rs/cases.jsonl"],
+    ["a file in the targets repo root", "README.md"],
+    ["an audit log outside a unit's repo", "rust/audit.jsonl"],
     ["the recording", `${crate}/cases.jsonl`],
     ["a binding", `${crate}/src/lib.rs`],
     ["a new source file", `${crate}/src/extra.rs`],
@@ -80,9 +88,9 @@ describe("what the Porter may change", () => {
     ["a build script", `${crate}/build.rs`],
     ["an audit log elsewhere", `${crate}/audit.jsonl`],
   ])("catches a change to %s", (_, path) => {
-    const { target, cargoHome, repoDir } = fixture();
+    const { target, cargoHome, targetsDir } = fixture();
     const before = takeSnapshot(target, cargoHome);
-    put(repoDir, path, "tampered");
+    put(targetsDir, path, "tampered");
     expect(checkChanges(before, target).map((violation) => violation.path)).toEqual([path]);
   });
 
@@ -92,10 +100,10 @@ describe("what the Porter may change", () => {
     rmSync(join(repoDir, "package.json"));
     inCrate("Cargo.toml", `${manifest}[profile.release]\ndebug = true\n`);
     expect(checkChanges(before, target)).toEqual([
-      { path: "package.json", reason: "deleted" },
+      { path: inRepo("package.json"), reason: "deleted" },
       { path: `${crate}/Cargo.toml`, reason: "changed outside [dependencies]" },
     ]);
-    rmSync(join(repoDir, crate, "Cargo.toml"));
+    rmSync(join(target.targetsDir, crate, "Cargo.toml"));
     expect(checkChanges(before, target)).toContainEqual({ path: `${crate}/Cargo.toml`, reason: "deleted" });
   });
 
@@ -113,7 +121,7 @@ describe("what the Porter may change", () => {
     const before = takeSnapshot(target, cargoHome);
     rmSync(join(repoDir, "link"));
     symlinkSync("package.json", join(repoDir, "link"));
-    expect(checkChanges(before, target)).toEqual([{ path: "link", reason: "changed" }]);
+    expect(checkChanges(before, target)).toEqual([{ path: inRepo("link"), reason: "changed" }]);
   });
 
   it.each([
@@ -137,6 +145,52 @@ describe("what the Porter may change", () => {
   });
 });
 
+describe("dependency sources", () => {
+  const added = (text: string) => {
+    const made = fixture();
+    const before = takeSnapshot(made.target, made.cargoHome);
+    made.inCrate("Cargo.toml", `${manifest}${text}`);
+    return checkChanges(before, made.target);
+  };
+  const refused = [{ path: `${crate}/Cargo.toml`, reason: "new path, git or registry dependency" }];
+
+  it.each([
+    ['evil = { path = "../evil" }\n'],
+    ['evil = { git = "https://example.invalid/e", rev = "1" }\n'],
+    ['evil = { version = "1", registry = "mine" }\n'],
+    ['evil = { version = "1", registry-index = "https://example.invalid" }\n'],
+    ['evil = {\n  version = "1",\n  path = "x",\n}\n'],
+    ['evil.path = "../evil"\n'],
+    ['"evil" = { "p\\u0061th" = "../evil" }\n'],
+    ["evil = { 'git' = 'x' }\n"],
+    ['[dependencies.evil]\npath = "../evil"\n'],
+    ['[dependencies."evil"] # why\nversion = "1"\ngit = "x"\n'],
+    ['[ dependencies . evil ]\nregistry = "mine"\n'],
+  ])("refuses %j", (text) => {
+    expect(added(text)).toEqual(refused);
+  });
+
+  it.each([
+    ['regex = "1"\n'],
+    ['regex = { version = "1", features = ["std"] }\n'],
+    ['[dependencies.regex]\nversion = "1"\n'],
+    ['path = "1"\ngit = { version = "1" }\n'],
+    ['regex = { version = "path = git", default-features = false }\n'],
+  ])("allows %j", (text) => {
+    expect(added(text)).toEqual([]);
+  });
+
+  it("keeps a source that was there, but not a change to it", () => {
+    const made = fixture();
+    made.inCrate("Cargo.toml", `${manifest}own = { path = "own" }\n`);
+    const before = takeSnapshot(made.target, made.cargoHome);
+    made.inCrate("Cargo.toml", `${manifest}regex = "1"\nown = { path = "own" } # same\n`);
+    expect(checkChanges(before, made.target)).toEqual([]);
+    made.inCrate("Cargo.toml", `${manifest}own = { path = "other" }\n`);
+    expect(checkChanges(before, made.target)).toEqual(refused);
+  });
+});
+
 describe("snapshot", () => {
   it("is taken once, so an edit made before a kill is still caught", () => {
     const { target, cargoHome, repoDir } = fixture();
@@ -144,13 +198,13 @@ describe("snapshot", () => {
     snapshotOnce(baseline, target, cargoHome);
     put(repoDir, "src/index.ts", "tampered");
     const again = snapshotOnce(baseline, target, cargoHome);
-    expect(checkChanges(again, target)).toEqual([{ path: "src/index.ts", reason: "changed" }]);
+    expect(checkChanges(again, target)).toEqual([{ path: inRepo("src/index.ts"), reason: "changed" }]);
     expect(readFileSync(baseline, "utf8")).not.toContain(repoDir);
   });
 
   it("cannot be taken of something that is not a crate", () => {
-    const { repoDir, cargoHome } = fixture();
-    expect(() => takeSnapshot({ repoDir, crate: "rust/none" }, cargoHome)).toThrow(/no Cargo.toml/);
+    const { target, cargoHome } = fixture();
+    expect(() => takeSnapshot({ ...target, crate: "rust/none" }, cargoHome)).toThrow(/no Cargo.toml/);
   });
 });
 

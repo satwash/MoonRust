@@ -18,7 +18,6 @@ export interface PorterConfig {
   settings: string;
   model: string;
   fallbackModel: string;
-  fallbackConfigSet: string;
   providerBackoffSeconds: number[];
 }
 
@@ -136,7 +135,6 @@ function parsePorter(porter: Fields): PorterConfig {
     settings: porter.inside("settings"),
     model: porter.text("model"),
     fallbackModel: porter.text("fallbackModel"),
-    fallbackConfigSet: porter.text("fallbackConfigSet"),
     providerBackoffSeconds: porter.delays("providerBackoffSeconds"),
   };
 }

@@ -1,0 +1,132 @@
+// The `port-n` step: the Porter, its provider retries, the guard and the ledger.
+import { readFileSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
+import { checkChanges, snapshotOnce, type Snapshot } from "../tools/guard.ts";
+import { logLines, porterEnv, preparePorterHome, renderPrompt, runPorter, type PorterCall, type PorterHome } from "../tools/porter.ts";
+import { stopRecorded } from "../tools/processes.ts";
+import {
+  baselinePath,
+  guardTarget,
+  note,
+  porterCargoHome,
+  unitLines,
+  unitState,
+  type UnitContext,
+} from "./context.ts";
+
+/** The files the recording was made from, relative to the targets repo. */
+function originalFiles(context: UnitContext): string {
+  const path = join(context.crateDir, "recorded-from.json");
+  const recorded = JSON.parse(readFileSync(path, "utf8")) as { file_sha256?: Record<string, string> };
+  const files = Object.keys(recorded.file_sha256 ?? {});
+  if (files.length === 0) throw new Error(`porter: ${path} names no original files`);
+  return files.map((file) => join(context.unit.repo, file)).join("`, `");
+}
+
+function failureOfAttempt(context: UnitContext, attempt: number): string {
+  const line = unitLines(context).find((entry) => entry.step === `verify-${attempt}`);
+  const evidence = (line?.data as { evidence?: string } | undefined)?.evidence;
+  return evidence ? `The previous attempt did not pass. What verify found:\n\n${evidence}` : "";
+}
+
+function renderTask(context: UnitContext, attempt: number): string {
+  return renderPrompt(readFileSync(join(context.root, "prompts", "porter.md"), "utf8"), {
+    unit: context.unit.id,
+    attempt: String(attempt),
+    originalFiles: originalFiles(context),
+    crateDir: context.crate,
+    failure: failureOfAttempt(context, attempt - 1),
+  });
+}
+
+/** Moves the wrapper's refused calls from the crate into the ledger. */
+function moveRefusals(context: UnitContext, home: PorterHome, step: string, attempt: number): void {
+  const lines = logLines(home.refusedLog, context.crateDir);
+  if (lines.length > 0) {
+    const name = `${step}.refused`;
+    const earlier = unitLines(context).filter((entry) => entry.step === name).length;
+    const data = { lines: lines.slice(0, 50), count: lines.length };
+    note(context, { step: name, attempt, try: earlier + 1, status: "refused", data });
+  }
+  rmSync(home.refusedLog, { force: true });
+}
+
+interface Attempt {
+  attempt: number;
+  step: string;
+  task: string;
+  baseline: Snapshot;
+  /** Provider errors so far; also how far the retry schedule has got, after a kill too. */
+  failed: number;
+}
+
+/** One Tirion run with everything written before it and collected after it. */
+async function callPorter(context: UnitContext, at: Attempt, model: string): Promise<{ call: PorterCall; violations: string[] }> {
+  const { config, unit, night } = context;
+  const home = preparePorterHome({ ...context, porter: config.porter });
+  const call = await runPorter({
+    program: context.porterProgram,
+    porter: config.porter,
+    sessionId: `porter-${night}-${unit.id}-a${at.attempt}`,
+    task: at.task,
+    model,
+    targetsDir: context.targetsDir,
+    env: porterEnv(config.porter.env, context.env, home),
+    home,
+    pidFile: join(context.unitDir, "porter.pid"),
+  });
+  moveRefusals(context, home, at.step, at.attempt);
+  // Also after a failed call: Tirion may have edited files before the error.
+  const violations = checkChanges(at.baseline, guardTarget(context)).map(({ path, reason }) => `${path} ${reason}`);
+  return { call, violations };
+}
+
+/** Writes the line for one call. True when the same attempt has to be tried again. */
+function settle(context: UnitContext, at: Attempt, model: string, call: PorterCall, violations: string[]): boolean {
+  const calls = context.config.porter.providerBackoffSeconds.length + 1;
+  const line = { step: at.step, attempt: at.attempt, try: at.failed + 1 };
+  const data = { model, ...call, hookMissing: undefined };
+  const end = (status: string, reason?: string): false => {
+    note(context, { ...line, status, data: { ...data, reason } });
+    return false;
+  };
+  if (violations.length > 0) return end("parked", `guard: ${violations.slice(0, 10).join("; ")}`);
+  if (call.hookMissing) return end("parked", "the Porter used tools but its hook logged none of them");
+  if (call.providerError === undefined) return end("done");
+  // The primary model's calls, then as many on the fallback.
+  if (line.try >= calls * 2) return end("blocked", `provider: ${call.providerError}`);
+  note(context, { ...line, status: "retry", data });
+  return true;
+}
+
+/** Waits and picks the model for the next call. */
+async function nextModel(context: UnitContext, at: Attempt): Promise<string> {
+  const { model, fallbackModel, providerBackoffSeconds } = context.config.porter;
+  const calls = providerBackoffSeconds.length + 1;
+  const onThisModel = at.failed % calls;
+  if (onThisModel > 0) await sleep((providerBackoffSeconds[onThisModel - 1] ?? 0) * 1000);
+  if (at.failed < calls) return model;
+  const data = { from: model, to: fallbackModel };
+  note(context, { step: `${at.step}.switch`, attempt: at.attempt, status: "switch", data });
+  return fallbackModel;
+}
+
+/** Does nothing when the unit already passed, was parked or is blocked, or this attempt already ran. */
+export async function portStep(context: UnitContext, attempt: number): Promise<void> {
+  const step = `port-${attempt}`;
+  const done = unitLines(context).some((entry) => entry.step === step && entry.status === "done");
+  if (done || unitState(context).status !== "open") return;
+  const session = `porter-${context.night}-${context.unit.id}`;
+  await stopRecorded(join(context.unitDir, "porter.pid"), session);
+  const baseline = snapshotOnce(baselinePath(context, attempt), guardTarget(context), porterCargoHome(context));
+  const task = renderTask(context, attempt);
+  let again = true;
+  while (again) {
+    const failed = unitLines(context).filter((entry) => entry.step === step && entry.status === "retry").length;
+    const at = { attempt, step, task, baseline, failed };
+    const model = await nextModel(context, at);
+    const { call, violations } = await callPorter(context, at, model);
+    again = settle(context, at, model, call, violations);
+  }
+}
