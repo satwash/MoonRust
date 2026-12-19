@@ -1,0 +1,5 @@
+{"ts":"2026-12-19T14:39:36.144Z","pid":34641,"unit":null,"step":null,"elapsedSeconds":0,"hidIdleSeconds":1164.9,"power":"battery","diskFreeGB":47.9}
+{"ts":"2026-12-19T14:44:36.888Z","pid":34641,"unit":"ms","step":"fuzz","elapsedSeconds":185,"hidIdleSeconds":1465.7,"power":"battery","diskFreeGB":47.9}
+{"ts":"2026-12-19T14:49:37.623Z","pid":34641,"unit":"ms","step":"fuzz","elapsedSeconds":185,"hidIdleSeconds":1766.4,"power":"battery","diskFreeGB":47.9}
+{"ts":"2026-12-19T14:54:38.338Z","pid":34641,"unit":"ms","step":"fuzz","elapsedSeconds":185,"hidIdleSeconds":2067.1,"power":"battery","diskFreeGB":47.8}
+{"ts":"2026-12-19T14:59:38.888Z","pid":34641,"unit":"ms","step":"fuzz","elapsedSeconds":186,"hidIdleSeconds":187.5,"power":"battery","diskFreeGB":47.8}

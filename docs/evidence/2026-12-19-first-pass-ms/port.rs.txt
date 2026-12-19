@@ -1,0 +1,343 @@
+//! The Rust port of `src/index.ts`.
+
+#![forbid(unsafe_code)]
+
+const S: f64 = 1000.0;
+const M: f64 = S * 60.0;
+const H: f64 = M * 60.0;
+const D: f64 = H * 24.0;
+const W: f64 = D * 7.0;
+const Y: f64 = D * 365.25;
+const MO: f64 = Y / 12.0;
+
+enum JsValueRef<'a> {
+    String(String),
+    Number(f64),
+    Other(&'a serde_json::Value),
+}
+
+fn get_number(v: &serde_json::Value) -> Option<f64> {
+    match v {
+        serde_json::Value::Number(n) => n.as_f64(),
+        serde_json::Value::Object(o) if o.len() == 1 => {
+            if let Some(s) = o.get("$num").and_then(|v| v.as_str()) {
+                match s {
+                    "NaN" => Some(f64::NAN),
+                    "Infinity" => Some(f64::INFINITY),
+                    "-Infinity" => Some(f64::NEG_INFINITY),
+                    "-0" => Some(-0.0),
+                    _ => None,
+                }
+            } else {
+                None
+            }
+        }
+        _ => None,
+    }
+}
+
+fn classify_js_value(v: &serde_json::Value) -> JsValueRef<'_> {
+    if let serde_json::Value::String(s) = v {
+        return JsValueRef::String(s.clone());
+    }
+    if let serde_json::Value::Object(o) = v
+        && o.len() == 1
+        && let Some(units) = o.get("$utf16").and_then(|u| u.as_array())
+    {
+        let u16s: Vec<u16> = units
+            .iter()
+            .map(|x| x.as_u64().unwrap_or(0) as u16)
+            .collect();
+        return JsValueRef::String(String::from_utf16_lossy(&u16s));
+    }
+    if let Some(n) = get_number(v) {
+        return JsValueRef::Number(n);
+    }
+    JsValueRef::Other(v)
+}
+
+fn float_value(x: f64) -> serde_json::Value {
+    if x.is_nan() {
+        serde_json::json!({"$num": "NaN"})
+    } else if x.is_infinite() {
+        serde_json::json!({"$num": if x > 0.0 { "Infinity" } else { "-Infinity" }})
+    } else if x == 0.0 && x.is_sign_negative() {
+        serde_json::json!({"$num": "-0"})
+    } else {
+        serde_json::json!(x)
+    }
+}
+
+pub fn js_json_stringify(v: serde_json::Value) -> String {
+    fn clean(v: &serde_json::Value) -> Option<serde_json::Value> {
+        match v {
+            serde_json::Value::Object(o) => {
+                if o.len() == 1 && o.contains_key("$undefined") {
+                    None
+                } else {
+                    let mut map = serde_json::Map::new();
+                    for (k, val) in o {
+                        if let Some(cleaned) = clean(val) {
+                            map.insert(k.clone(), cleaned);
+                        }
+                    }
+                    Some(serde_json::Value::Object(map))
+                }
+            }
+            serde_json::Value::Array(arr) => {
+                let cleaned: Vec<serde_json::Value> = arr
+                    .iter()
+                    .map(|item| clean(item).unwrap_or(serde_json::Value::Null))
+                    .collect();
+                Some(serde_json::Value::Array(cleaned))
+            }
+            _ => Some(v.clone()),
+        }
+    }
+    match v {
+        serde_json::Value::Object(o) if o.len() == 1 && o.contains_key("$undefined") => {
+            "undefined".to_string()
+        }
+        _ => match clean(&v) {
+            Some(cleaned) => serde_json::to_string(&cleaned).unwrap_or_else(|_| "null".to_string()),
+            None => "undefined".to_string(),
+        },
+    }
+}
+
+fn parse_ms_str(str: &str) -> Option<f64> {
+    let bytes = str.as_bytes();
+    let len = bytes.len();
+    if len == 0 {
+        return None;
+    }
+
+    let mut i = 0;
+    if bytes[i] == b'-' {
+        i += 1;
+    }
+
+    let start_digits1 = i;
+    while i < len && bytes[i].is_ascii_digit() {
+        i += 1;
+    }
+    let count1 = i - start_digits1;
+
+    let mut has_dot = false;
+    if i < len && bytes[i] == b'.' {
+        has_dot = true;
+        i += 1;
+    }
+
+    let start_digits2 = i;
+    while i < len && bytes[i].is_ascii_digit() {
+        i += 1;
+    }
+    let count2 = i - start_digits2;
+
+    let valid_number = if has_dot { count2 > 0 } else { count1 > 0 };
+
+    if !valid_number {
+        return None;
+    }
+
+    let val_str = &str[..i];
+    let val_num: f64 = val_str.parse().ok()?;
+
+    while i < len && bytes[i] == b' ' {
+        i += 1;
+    }
+
+    let unit_str = &str[i..];
+    let multiplier = if unit_str.is_empty() {
+        1.0
+    } else {
+        match unit_str.to_ascii_lowercase().as_str() {
+            "years" | "year" | "yrs" | "yr" | "y" => Y,
+            "months" | "month" | "mo" => MO,
+            "weeks" | "week" | "w" => W,
+            "days" | "day" | "d" => D,
+            "hours" | "hour" | "hrs" | "hr" | "h" => H,
+            "minutes" | "minute" | "mins" | "min" | "m" => M,
+            "seconds" | "second" | "secs" | "sec" | "s" => S,
+            "milliseconds" | "millisecond" | "msecs" | "msec" | "ms" => 1.0,
+            _ => return None,
+        }
+    };
+
+    Some(val_num * multiplier)
+}
+
+fn is_truthy(v: &serde_json::Value) -> bool {
+    match v {
+        serde_json::Value::Bool(b) => *b,
+        serde_json::Value::Number(n) => n.as_f64().is_some_and(|f| f != 0.0 && !f.is_nan()),
+        serde_json::Value::String(s) => !s.is_empty(),
+        serde_json::Value::Array(_) => true,
+        serde_json::Value::Object(o) => !(o.len() == 1 && o.contains_key("$undefined")),
+        serde_json::Value::Null => false,
+    }
+}
+
+fn fmt_short(ms: f64) -> String {
+    let ms_abs = ms.abs();
+    if ms_abs >= Y {
+        format!("{}y", format_rounded(ms / Y))
+    } else if ms_abs >= MO {
+        format!("{}mo", format_rounded(ms / MO))
+    } else if ms_abs >= W {
+        format!("{}w", format_rounded(ms / W))
+    } else if ms_abs >= D {
+        format!("{}d", format_rounded(ms / D))
+    } else if ms_abs >= H {
+        format!("{}h", format_rounded(ms / H))
+    } else if ms_abs >= M {
+        format!("{}m", format_rounded(ms / M))
+    } else if ms_abs >= S {
+        format!("{}s", format_rounded(ms / S))
+    } else {
+        format!("{}ms", crate::js::number_to_string(ms))
+    }
+}
+
+fn fmt_long(ms: f64) -> String {
+    let ms_abs = ms.abs();
+    if ms_abs >= Y {
+        plural(ms, ms_abs, Y, "year")
+    } else if ms_abs >= MO {
+        plural(ms, ms_abs, MO, "month")
+    } else if ms_abs >= W {
+        plural(ms, ms_abs, W, "week")
+    } else if ms_abs >= D {
+        plural(ms, ms_abs, D, "day")
+    } else if ms_abs >= H {
+        plural(ms, ms_abs, H, "hour")
+    } else if ms_abs >= M {
+        plural(ms, ms_abs, M, "minute")
+    } else if ms_abs >= S {
+        plural(ms, ms_abs, S, "second")
+    } else {
+        format!("{} ms", crate::js::number_to_string(ms))
+    }
+}
+
+fn plural(ms: f64, ms_abs: f64, n: f64, name: &str) -> String {
+    let is_plural = ms_abs >= n * 1.5;
+    format!(
+        "{} {}{}",
+        format_rounded(ms / n),
+        name,
+        if is_plural { "s" } else { "" }
+    )
+}
+
+fn format_rounded(val: f64) -> String {
+    let rounded = crate::js::math_round(val);
+    crate::js::number_to_string(rounded)
+}
+
+/// Port of `ms` (`src/index.ts:50`).
+pub fn ms(
+    value: serde_json::Value,
+    options: Option<serde_json::Value>,
+) -> Result<serde_json::Value, String> {
+    match classify_js_value(&value) {
+        JsValueRef::String(s) => {
+            let res = parse(serde_json::Value::String(s))?;
+            Ok(float_value(res))
+        }
+        JsValueRef::Number(n) => {
+            if n.is_nan() || n.is_infinite() {
+                return Err("Value provided to ms.format() must be of type number.".into());
+            }
+            let res = format(n.into(), options)?;
+            Ok(serde_json::Value::String(res))
+        }
+        JsValueRef::Other(v) => {
+            if let serde_json::Value::Object(o) = v
+                && o.len() == 1
+                && o.contains_key("$undefined")
+            {
+                return Err("Value provided to ms.parse() must be a string with length between 1 and 99. value=undefined".to_string());
+            }
+            if matches!(v, serde_json::Value::Null) {
+                return Err("Value provided to ms.parse() must be a string with length between 1 and 99. value=null".to_string());
+            }
+            if let serde_json::Value::Array(_) = v {
+                return Err(format!(
+                    "Value provided to ms.parse() must be a string with length between 1 and 99. value={}",
+                    js_json_stringify(v.clone())
+                ));
+            }
+            if let serde_json::Value::Object(_) = v {
+                return Err(format!(
+                    "Value provided to ms.parse() must be a string with length between 1 and 99. value={}",
+                    js_json_stringify(v.clone())
+                ));
+            }
+            Err(format!(
+                "Value provided to ms() must be a string or number. value={}",
+                js_json_stringify(v.clone())
+            ))
+        }
+    }
+}
+
+/// Port of `parse` (`src/index.ts:71`).
+pub fn parse(str: serde_json::Value) -> Result<f64, String> {
+    let s = match classify_js_value(&str) {
+        JsValueRef::String(s) => s,
+        JsValueRef::Other(v) => {
+            return Err(format!(
+                "Value provided to ms.parse() must be a string with length between 1 and 99. value={}",
+                js_json_stringify(v.clone())
+            ));
+        }
+        _ => {
+            return Err(format!(
+                "Value provided to ms.parse() must be a string with length between 1 and 99. value={}",
+                js_json_stringify(str)
+            ));
+        }
+    };
+    let utf16_len = s.encode_utf16().count();
+    if utf16_len == 0 || utf16_len > 99 {
+        return Err(format!(
+            "Value provided to ms.parse() must be a string with length between 1 and 99. value={}",
+            js_json_stringify(serde_json::Value::String(s))
+        ));
+    }
+    match parse_ms_str(&s) {
+        Some(res) => Ok(res),
+        None => Ok(f64::NAN),
+    }
+}
+
+/// Port of `parseStrict` (`src/index.ts:156`).
+pub fn parse_strict(value: serde_json::Value) -> Result<f64, String> {
+    parse(value)
+}
+
+/// Port of `format` (`src/index.ts:225`).
+pub fn format(ms: serde_json::Value, options: Option<serde_json::Value>) -> Result<String, String> {
+    let n = match classify_js_value(&ms) {
+        JsValueRef::Number(n) => n,
+        _ => {
+            return Err("Value provided to ms.format() must be of type number.".into());
+        }
+    };
+    if !n.is_finite() {
+        return Err("Value provided to ms.format() must be of type number.".into());
+    }
+
+    let is_long = options.as_ref().is_some_and(|opt| match opt {
+        serde_json::Value::Object(map) => map.get("long").is_some_and(is_truthy),
+        _ => false,
+    });
+
+    if is_long {
+        Ok(fmt_long(n))
+    } else {
+        Ok(fmt_short(n))
+    }
+}

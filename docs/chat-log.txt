@@ -3061,3 +3061,8 @@ Now three things at once: SonarQube, the fill-the-night session, and a **second 
 SonarQube after fill-the-night: gate OK, 89.1% new-code coverage, 0 open issues. The rehearsal is porting with the backup model.
 
 All three attempts stopped on those two small items. So I'm running another short rehearsal **starting from this 1,193-case code**, which only needs the two fixes. Saving the evidence first.
+
+**20:10:** the evidence is committed (`892f93c`), and the second rehearsal is running from the 1,193-case code. If it passes, fuzzing through the fill code gets its first real try.
+
+**20:13: `ms` PASSED.** All 1,193 cases match, the quality gate passes, and it has been benchmarked: the first fully passing real port.
+The rehearsal is now fuzzing it, the first real try of fill-the-night. 79 screenshots; still on battery (89%), so the overnight run waits for the charger.
