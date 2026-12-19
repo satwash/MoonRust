@@ -15,3 +15,5 @@ Both agents use `watchmen.model`. A unit that is `BLOCKED (provider)` never reac
 Use Omega's scripted model from `@future-agi/omega-core/testing` in tests; a live model is chosen by env var. With no key, the night must still finish and the report must still render.
 
 Done when typecheck and tests pass, including: the Shift Lead is **not** called when the first or second attempt passes; it is called exactly once when both fail; it is **not** called for a fake Porter that always returns 503; a summary with an invented number is rejected.
+
+Since this prompt was written, live logs, the viewer (`src/show/`), screenshots, `npm run plug` and quota handling were built: keep them working, and show the watchmen's notes where the viewer now prints MISSING. Keep the session lean: read only what you need and end with at most 10 lines. The tests that call `/bin/ps` fail inside your sandbox; that is known.

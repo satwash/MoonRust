@@ -268,6 +268,63 @@ describe("provider errors", { timeout: 60_000 }, () => {
     expect(made.steps().slice(2, 4)).toEqual(["port-1 1 done", "verify-1 1 passed"]);
   });
 
+  const quota = (limit: string, delay: string) => ({
+    result: {
+      outcome: { status: "failed" },
+      error: `provider request failed: (RESOURCE_EXHAUSTED): You exceeded your current quota. ${limit} limit exceeded. Please retry in ${delay}. · wait for Google's daily reset`,
+    },
+    exit: 1,
+  });
+  const daily = quota("Generate content requests per day", "18h28m36.074663792s");
+  const modelsOf = (made: ReturnType<typeof shiftProject>) =>
+    made.porterCalls().map((call) => (call.args.includes("--build-base-model") ? "fallback" : "primary"));
+
+  it.each([
+    ["the daily quota is used up", daily],
+    ["the named delay outlasts the night", quota("Generate requests", "7h0m1s")],
+  ])("switch at once, with no backoff, when %s", async (_, call) => {
+    const made = shiftProject([call, passing]);
+    // A backoff would run into the test's time limit.
+    made.config.porter.providerBackoffSeconds = [600, 600, 600];
+    await made.run();
+    expect(made.steps().slice(2, 6)).toEqual(["port-1.quota 1 quota", "port-1 1 retry", "port-1.switch 1 switch", "port-1 2 done"]);
+    expect(made.data("port-1.quota")).toMatchObject({ model: "gemini-3.6-flash", reason: expect.stringContaining("RESOURCE_EXHAUSTED") });
+    expect(modelsOf(made)).toEqual(["primary", "fallback"]);
+  });
+
+  it("stay on the model after a per-minute limit", async () => {
+    const made = shiftProject([quota("input tokens per minute", "59.9s"), passing]);
+    await made.run();
+    expect(made.steps().slice(2, 4)).toEqual(["port-1 1 retry", "port-1 2 done"]);
+    expect(modelsOf(made)).toEqual(["primary", "primary"]);
+  });
+
+  it("start later attempts on the fallback, also after a restart", async () => {
+    const made = shiftProject([daily, { shell: "touch ../STOP" }, passing]);
+    await made.run();
+    made.remove("STOP");
+    await made.run();
+    expect(modelsOf(made)).toEqual(["primary", "fallback", "fallback"]);
+    expect(made.data("record")).toMatchObject({ verdict: "PASSED", attempts: 2 });
+  });
+
+  it("block a unit when both quotas are used up, and start the next unit on the fallback", async () => {
+    const made = shiftProject([daily]);
+    made.config.units.push({ id: "two", repo: "ts/ms", crate: "rust/index-rs", expectedCases: 2 });
+    expect(await made.run()).toBe(0);
+    expect(modelsOf(made)).toEqual(["primary", "fallback", "fallback"]);
+    const records = made.ledger().filter((entry) => entry.step === "record");
+    expect(records.map((entry) => [entry.unit, entry.status])).toEqual([["ms", "blocked"], ["two", "blocked"]]);
+    expect(made.data("record")?.["reason"]).toContain("requests per day limit");
+  });
+
+  it("give the fallback all its calls in a short outage after the quota ran out", async () => {
+    const made = shiftProject([daily, unavailable]);
+    await made.run();
+    expect(modelsOf(made)).toEqual(["primary", ...Array(4).fill("fallback")]);
+    expect(made.data("record")?.["reason"]).toContain("503 Service Unavailable");
+  });
+
   it("still run the guard", async () => {
     const made = shiftProject([{ ...unavailable, write: { "ts/ms/src/index.ts": "tampered" } }]);
     await made.run();

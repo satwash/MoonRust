@@ -3,8 +3,9 @@ import { readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileSha256, secretValues } from "../state/files.ts";
+import { readLedger } from "../state/ledger.ts";
 import { checkChanges, snapshotOnce, type Snapshot } from "../tools/guard.ts";
-import { logLines, porterEnv, preparePorterHome, renderPrompt, runPorter, type PorterCall, type PorterHome } from "../tools/porter.ts";
+import { logLines, porterEnv, preparePorterHome, quotaGone, renderPrompt, runPorter, type PorterCall, type PorterHome } from "../tools/porter.ts";
 import { porterLogPath } from "../tools/porterLog.ts";
 import { stopRecorded } from "../tools/processes.ts";
 import {
@@ -89,20 +90,44 @@ async function callPorter(context: UnitContext, at: Attempt, model: string): Pro
   return { call, violations };
 }
 
+/** The models whose quota is used up, as any unit of this night found it. */
+function modelsGone(context: UnitContext): Set<string> {
+  const lines = readLedger(context.runsDir, context.night).filter((entry) => entry.status === "quota");
+  return new Set(lines.map((entry) => (entry.data as { model: string }).model));
+}
+
+function noteModelGone(context: UnitContext, at: Attempt, model: string, reason: string): void {
+  if (modelsGone(context).has(model)) return;
+  const name = `${at.step}.quota`;
+  const earlier = unitLines(context).filter((entry) => entry.step === name).length;
+  note(context, { step: name, attempt: at.attempt, try: earlier + 1, status: "quota", data: { model, reason } });
+}
+
+/** The failed calls of this attempt that used this model. */
+function failedOn(context: UnitContext, step: string, model: string): number {
+  const retries = unitLines(context).filter((entry) => entry.step === step && entry.status === "retry");
+  return retries.filter((entry) => (entry.data as { model: string }).model === model).length;
+}
+
 /** Writes the line for one call. True when the same attempt has to be tried again. */
 function settle(context: UnitContext, at: Attempt, model: string, call: PorterCall, violations: string[]): boolean {
-  const calls = context.config.porter.providerBackoffSeconds.length + 1;
+  const { fallbackModel, providerBackoffSeconds } = context.config.porter;
   const line = { step: at.step, attempt: at.attempt, try: at.failed + 1 };
   const data = { model, ...call, hookMissing: undefined };
   const end = (status: string, reason?: string): false => {
     note(context, { ...line, status, data: { ...data, reason } });
     return false;
   };
+  const { providerError } = call;
+  const gone = providerError !== undefined && quotaGone(providerError, context.config.watchdog.nightBudgetSeconds);
+  // Before the guard's verdict: a parked unit's quota is just as used up.
+  if (gone) noteModelGone(context, at, model, providerError);
   if (violations.length > 0) return end("parked", `guard: ${violations.slice(0, 10).join("; ")}`);
   if (call.hookMissing) return end("parked", "the Porter used tools but its hook logged none of them");
-  if (call.providerError === undefined) return end("done");
-  // The primary model's calls, then as many on the fallback.
-  if (line.try >= calls * 2) return end("blocked", `provider: ${call.providerError}`);
+  if (providerError === undefined) return end("done");
+  // The primary model's calls, then as many on the fallback. A used-up quota ends a model's turn at once.
+  const spent = gone || failedOn(context, at.step, model) >= providerBackoffSeconds.length;
+  if (spent && model === fallbackModel) return end("blocked", `provider: ${providerError}`);
   note(context, { ...line, status: "retry", data });
   return true;
 }
@@ -110,10 +135,11 @@ function settle(context: UnitContext, at: Attempt, model: string, call: PorterCa
 /** Waits and picks the model for the next call. */
 async function nextModel(context: UnitContext, at: Attempt): Promise<string> {
   const { model, fallbackModel, providerBackoffSeconds } = context.config.porter;
-  const calls = providerBackoffSeconds.length + 1;
-  const onThisModel = at.failed % calls;
-  if (onThisModel > 0) await sleep((providerBackoffSeconds[onThisModel - 1] ?? 0) * 1000);
-  if (at.failed < calls) return model;
+  const spent = modelsGone(context).has(model) || failedOn(context, at.step, model) > providerBackoffSeconds.length;
+  const next = spent ? fallbackModel : model;
+  const failed = failedOn(context, at.step, next);
+  if (failed > 0) await sleep((providerBackoffSeconds[failed - 1] ?? 0) * 1000);
+  if (!spent) return model;
   const data = { from: model, to: fallbackModel };
   note(context, { step: `${at.step}.switch`, attempt: at.attempt, status: "switch", data });
   return fallbackModel;

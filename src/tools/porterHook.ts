@@ -108,6 +108,8 @@ const CHECKS = new Map<string, (input: Input, cwd: string, settings: Settings) =
   ["Write", checkWrite],
   ["Edit", checkWrite],
   ["read_slice", checkReadSlice],
+  // The name Tirion sometimes gives the same read.
+  ["Read", checkReadSlice],
   ["Grep", checkGrep],
   ["Glob", checkGlob],
 ]);

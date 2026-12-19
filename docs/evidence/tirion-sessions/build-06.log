@@ -1,0 +1,32 @@
+start 19:18:40
+tirion: session sess_8f6e604204e0d634
+tool: grep, tool is not allowed|read_slice|RESOURCE_EXHAUSTED|fallbackModel|fallback|BLOCKED \(provider|quota
+tool: read_slice, test/scripts.test.ts
+tool: read_slice
+tool: glob, {src,test}/**/*.ts
+tool: read_slice
+tool: grep, \.switch|"switch"|providerError|BLOCKED|porter-fallback|\.status === "blocked"|read_slice|Provider errors
+tool: shell, cd ~/Documents/POCs; grep -rhoE '.{0,200}(RESOURCE_EXHAUSTED|per day|PerDay|provider retry).{0,300}' MoonRust-live/runs MoonRust/runs MoonRust/docs/evidence 2>/dev/null | cut -c1-600 | head -30; ls MoonRust-live/runs/* 2>/dev/null | head -30
+tool: shell, cd ~/Documents/POCs/MoonRust-live/runs; ls */ms; cat */ledger.jsonl | cut -c1-900; for f in */ms/porter-a*.log; do echo "== $f"; grep -vE '^[0-9:]{8} tool:' "$f" | cut -c1-500 | head -60; done; cat */smoke.jsonl
+tirion: provider retry 1, stream reconnect, retrying in 0s
+tool: shell, cd ~/Documents/POCs/MoonRust-live/runs/*/; grep -E 'RESOURCE_EXHAUSTED|switch|blocked|retry' ledger.jsonl | cut -c1-1500 | head -20; grep -h -E 'RESOURCE_EXHAUSTED' ms/porter-a*.log | cut -c1-900 | head -6
+tool: apply_patch, src/tools/porterHook.ts
+tool: shell, npm run typecheck 2>&1 | tail -15; npm test 2>&1 | tail -60; git status --short
+tool: shell, npx vitest run test/processes.test.ts test/watchdog.test.ts 2>&1 | grep -E 'FAIL|^Error|Caused by|Tests ' | head -30
+All three follow-ups are done. Typecheck passes; `npm test` has 340 passing and 4 failing, all on the sandbox's `spawnSync /bin/ps EPERM`.
+1. The Porter hook now treats `Read` exactly like `read_slice`.
+2. A per-day limit, or a named retry delay longer than the night budget, now switches to the fallback with no backoff. It writes a `port-n.quota` ledger line that later attempts, units and restarts of that night follow. If the fallback's quota is also gone, the unit is `BLOCKED (provider)`.
+3. The `bash -n` test now asserts each script's exit status and stderr, which should clear `typescript:S2699`; I didn't run a Sonar scan.
+
+Assumptions: "night budget" means the full `nightBudgetSeconds`, not the time left. When both quotas are gone, each later unit still tries the fallback once, in case it has reset. I also updated `docs/ARCHITECTURE.md`; nothing is committed.
+
+All three follow-ups are done. Typecheck passes, and `npm test` has 340 passing and 4 failing. The failures aren't from this work, so I changed nothing for them: the sandbox blocks `/bin/ps` (`spawnSync /bin/ps EPERM`), as you expected. They're 3 tests in `test/processes.test.ts` and 1 in `test/watchdog.test.ts`, and remain unverified here.
+1. The Porter hook now treats `Read` exactly like `read_slice`.
+2. A used-up daily quota, or a retry delay longer than `nightBudgetSeconds` (the full budget, not the time left), switches to the fallback with no backoff. The ledger records it for later attempts, units and restarts that night; if the fallback's quota is gone too, the unit is `BLOCKED (provider)`.
+3. The `bash -n` test now has real assertions for `typescript:S2699`; I didn't run a Sonar scan.
+
+With both quotas gone, each later unit still tries the fallback once, in case it has reset. I updated `docs/ARCHITECTURE.md`; nothing is committed.
+tirion: Waiting for the memory pass to end; ctrl+c stops waiting and closes the session
+tirion: incomplete after 2m 58s, 12 tool calls, 2 failed, 14 files, claude-sonnet-5-5, 918,181 input and 15,497 output tokens, $0.77, session sess_8f6e604204e0d634
+warning: stopped early because the model did not produce a usable result after retrying. Completion recovery stopped: the check still fails after one request, with no file changed since. The check `npx vitest run test/processes.test.ts test/watchdog.test.ts` still fails, continue it in the session with `tirion --resume sess_8f6e604204e0d634`
+end 19:21:39 exit 1

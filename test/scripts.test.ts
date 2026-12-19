@@ -1,5 +1,5 @@
 // The shell scripts of the viewer, with fake screencapture, tmux, df and ffmpeg on PATH.
-import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, symlinkSync, utimesSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -22,7 +22,10 @@ function only(folder: string, tools: string[]): string {
 }
 
 it("the scripts pass bash -n", () => {
-  for (const name of ["show", "shots", "timelapse"]) execFileSync("/bin/bash", ["-n", scriptPath(name)]);
+  for (const name of ["show", "shots", "timelapse"]) {
+    const { status, stderr } = spawnSync("/bin/bash", ["-n", scriptPath(name)], { encoding: "utf8" });
+    expect({ name, status, stderr }).toEqual({ name, status: 0, stderr: "" });
+  }
 });
 
 describe("shots.sh", { timeout: 30_000 }, () => {

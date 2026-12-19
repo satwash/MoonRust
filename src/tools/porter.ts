@@ -14,6 +14,20 @@ export const RETRY_LIMIT = 5;
 const PROVIDER_ERROR =
   /provider was being retried|provider's last refusal|provider (?:error|at capacity)|\b(?:408|429|500|502|503|504|529)\b|rate.?limit|quota|overloaded|high demand|request timed out/i;
 
+const UNIT_SECONDS: Record<string, number> = { h: 3600, m: 60, s: 1, ms: 0.001 };
+
+/** The delay in "Please retry in 18h28m36.07s", or 0 when the error names none. */
+function retryDelaySeconds(error: string): number {
+  const delay = /retry in ([\d.hms]+)/i.exec(error)?.[1] ?? "";
+  return [...delay.matchAll(/([\d.]+)(ms|h|m|s)/g)].reduce((sum, [, count, unit]) => sum + Number(count) * (UNIT_SECONDS[unit ?? ""] ?? 0), 0);
+}
+
+/** True when waiting cannot help tonight: the daily quota is used up, or the named delay outlasts the night. */
+export function quotaGone(error: string, nightBudgetSeconds: number): boolean {
+  // Not "daily": Tirion's advice after a per-minute limit can speak of the daily reset too.
+  return /per[ _-]?day/i.test(error) || retryDelaySeconds(error) > nightBudgetSeconds;
+}
+
 /** Fills `{{name}}` placeholders. Values are not expanded again; an unknown name is an error. */
 export function renderPrompt(template: string, values: Record<string, string>): string {
   return template.replaceAll(/\{\{(\w+)\}\}/g, (_, name: string) => {
