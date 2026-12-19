@@ -9,3 +9,11 @@ bfs: error: ~/.npm: No such file or directory.
 # extra: temp downloads, targets repo, Tirion homes (same filter)
 $ find <session temp dir> ../moonrust-targets ~/.tirion scratch -path "*real-world*" -name port.rs
 (end of output)
+
+## Re-run 2026-12-19 12:19 IST, with `npm config get cache` added
+Roots: ~/Documents/POCs/.toolchain, ~/.cargo, ~/.npm, ~/Documents/POCs/.toolchain/npm-cache
+Files named port.rs under a real-world path: 0
+
+Gzip archives listed by name only (npm cache blobs, crates): 112
+Archive entries named port.rs under a real-world path: 0
+

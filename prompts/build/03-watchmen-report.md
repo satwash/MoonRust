@@ -9,6 +9,8 @@ Create:
 3. `src/report/morning.ts`: render `runs/<night>/MORNING_REPORT.md` from the ledger: verdict or park reason, cases passed/total, attempts, speed per function from `bench`, resumes, model calls. No number may come from anywhere but the ledger.
 4. A shared model-call counter that hard-stops watchman calls at `watchmen.maxModelCallsPerNight`.
 
+Both agents use `watchmen.model`. A unit that is `BLOCKED (provider)` never reaches the Shift Lead, and the report shows it with its error evidence.
+
 Use Omega's scripted model from `@future-agi/omega-core/testing` in tests; a live model is chosen by env var. With no key, the night must still finish and the report must still render.
 
-Done when typecheck and tests pass, including: the Shift Lead is **not** called when the first or second attempt passes; it is called exactly once when both fail; a summary with an invented number is rejected.
+Done when typecheck and tests pass, including: the Shift Lead is **not** called when the first or second attempt passes; it is called exactly once when both fail; it is **not** called for a fake Porter that always returns 503; a summary with an invented number is rejected.

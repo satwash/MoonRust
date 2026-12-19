@@ -66,29 +66,15 @@ Full contract: `docs/ARCHITECTURE.md`. It replaces the many-agent crew in the or
 
 ## Status and next step
 
-**Open problem (2026-12-19): no dependable model for Tirion.** The owner's Gemini key is in `.env` and works, but in one test with a one-line prompt:
+**Models (owner, 2026-12-19)**: build sessions 01-05 run Tirion on `claude_code` (`claude-sonnet-5-5`, private home `../.tirion-build/`, settings `config/build-tirion-settings.toml`). Porter: `gemini-3.6-flash`, fallback `gemini-3.5-flash-lite`. Watchmen: flash-lite. Provider errors are not attempts (`docs/ARCHITECTURE.md`). `claude_code` shares the Claude Pro limits with Claude Code.
 
-| Model | Result |
-| --- | --- |
-| `gemini-3.8-flash` (set in `config/porter-tirion-settings.toml`) | timed out twice (40 s, 50 s), then 503 "high demand" |
-| `gemini-3.7-flash`, `gemini-3.5-flash` | 503 "high demand" |
-| `gemini-3.6-flash` | answered after 38 s |
-| `gemini-3.5-flash-lite` | answered in 1 s |
-| `gemini-4-carbon`, `gemini-pro-latest` | 429 quota exceeded |
-| `gemini-4-argon` | 404, closed to new users |
+Free-key test (one-line prompt, 2026-12-19): 3.6-flash answered in 38 s; 3.5-flash-lite in 1 s; 3.8/3.7/3.5-flash gave 503 or timed out; pro models 429 (quota).
 
-- 503s may pass; test again before a run, and set the Porter to a model that answers.
-- Proposed: run the build sessions on `claude_code` (**waiting for the owner's yes**) and keep Gemini for the Porter. `claude_code` shares the Claude Pro limits with Claude Code, so a limit can pause both.
-- AI Studio refused to create a project ("The request is suspicious") while the owner was making the key.
-- **Build time is unknown**: no real build has run. Time build 01 and use it to judge 02-04 against the Sunday night run.
-
-Next: `prompts/build/01-spine.md` (commands in `docs/tirion-log.md`), then a Sonar round, then 02, 03, 04 the same way, then the live `ms` run and a real `kill -9` during the Tirion step.
+**Now**: build 01 (commands in `docs/tirion-log.md`). Build time is unknown until it has run once; record it. Then a Sonar round, 02, 03, 04 the same way, the live `ms` run and a real `kill -9` during the Tirion step.
 
 Waiting on the owner:
 
-- Yes or no on `claude_code` for build sessions.
-- Plug the Mac in (it was on battery) and start screen recording.
-- SonarQube Cloud: project imported (organization `satwash`, key `satwash_MoonRust`, gate "Sonar way"). The owner reports `SONAR_TOKEN` added and Automatic Analysis off; the first scan will confirm it. Ask on Discord what the event's quality gate is.
+- SonarQube: the owner reports `SONAR_TOKEN` added and Automatic Analysis off (organization `satwash`, key `satwash_MoonRust`); the first scan will confirm it. Ask on Discord what the event's quality gate is.
 - Before build 02: add the SonarQube loop to the night workflow? Give `verify-n` its own `CARGO_HOME` and target folder (the Porter can write to both)?
 - `gh auth login`, needed before creating `moonrust-targets`.
 
@@ -109,6 +95,7 @@ Remind the owner to **start screen recording** before each build session.
 ## Verified facts that differ from the prompt
 
 - rust-anything 6.2.0 is unreleased; 6.1.0 is pinned.
+- Tirion 0.5.0.983 supports an **OpenAI-compatible provider with a custom `base_url`** (`service = "openai_compatible"`, `wire_api = "chat"`, key from an env var). Verified against a local fake server only; no real third-party provider tried, and none is configured.
 - Gemini free tier: official limits are only in the AI Studio dashboard. Third-party reports say ~20 requests/day (Flash), ~500 (Flash-Lite); unconfirmed. Free-tier content may be used by Google and read by reviewers.
 - Judging: Tirion + SonarQube 25, Omega 25, both together 20, "would a team leave this running" 20, video 10. Tie-break: the "together" score.
 - SonarQube Cloud analyses Rust. Clippy and coverage reports need CI-based analysis (`sonar.rust.clippyReport.reportPaths`, `sonar.rust.lcov.reportPaths`), with Automatic Analysis off.

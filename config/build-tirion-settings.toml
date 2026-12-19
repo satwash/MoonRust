@@ -1,0 +1,18 @@
+# Tirion user settings for build sessions 01-05 (owner approved claude_code, 2026-12-19). No secrets:
+# claude_code uses the Claude Code sign-in. Copy to ../.tirion-build/config/user-settings.toml.
+
+[provider_profiles.claude]
+service = "claude_code"
+
+[model_profiles.build]
+provider_profile = "claude"
+base_model = "claude-sonnet-5-5"
+
+[roles]
+build = "build"
+
+[telemetry]
+enabled = false
+
+[traces]
+uploads_enabled = false

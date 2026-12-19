@@ -20,8 +20,21 @@ watchdog (rules, no model): supervises the shift process
 - Omega owns the loop. Do not use `rust-anything go`.
 - One step per superstep. Attempts are unrolled; a `port-n` does nothing when the unit already passed or was parked.
 - `fetch` = `cargo fetch` for the crate, so later builds need no network.
-- `verify-n` = the build-config check (Guards), `rust-anything build`, then `diff --json`, then `gate --json` only if the diff is clean. After 3 attempts the unit is **parked** with the reason. Gate failures share that budget.
+- `verify-n` = the build-config check (Guards), `rust-anything build`, then `diff --json`, then `gate --json` only if the diff is clean. After 3 attempts the unit is **parked** with the reason. Gate failures share that budget. Provider errors are not attempts (below).
 - Under 30 watchman model calls per night, enforced by a counter in the ledger.
+
+## Provider errors
+
+HTTP 503, 429 or any 5xx, a model request that times out, and an empty response are **not attempt failures**.
+
+- `port-n` retries the same attempt (same session id, full task) after `providerBackoffSeconds` (30, 60, 120).
+- Then it does the same on `porter-fallback` (`--config-set fallback`).
+- Every retry and the model switch get their own ledger line.
+- If every call fails, the unit's verdict is **`BLOCKED (provider)`** with the error text as evidence. No Shift Lead, no more model calls for that unit. The night goes on with CPU-only steps (bench on passed units; fuzz once it exists). Units not yet started still try: the provider may be back.
+- A run that reaches `--timeout` or `--max-model-requests` after the model had been answering is an ordinary attempt.
+- The guard also runs after a failed call, since Tirion may have edited files before the error.
+
+At the start of each run the shift sends a one-line prompt to each Gemini model (the two in `porter`; a direct API call, 60 s limit) and appends `{ts, model, ok, httpStatus, seconds}` to `runs/<night>/smoke.jsonl`. It only records: a failure does not stop the night.
 
 ## Shift Lead
 
@@ -57,7 +70,8 @@ Evidence: `docs/evidence/`.
 - `[tools] hide_from_agent = ["websearch", "webfetch"]` removes the web tools.
 - User settings are read from `TIRION_HOME/config/user-settings.toml`.
 - The workspace is the **git repo root**, and Tirion loads that repo's `CLAUDE.md`.
-- Its sandbox blocks network but allows writing to `CARGO_HOME`, so `rust-anything build` and `diff` work inside it after `fetch`. It **denies** writes elsewhere outside the workspace, `.porter-home/` included.
+- Its sandbox blocks network but allows writing to `CARGO_HOME`, so `rust-anything build` and `diff` work inside it after `fetch`. A plain command is denied writes elsewhere outside the workspace.
+- **The sandbox alone is not a boundary.** Headless, the model is granted on request: running outside the sandbox, extra write paths, and `write_file`/`apply_patch` outside the workspace (`docs/evidence/2026-12-19-sandbox-escape.md`). A `PreToolUse` hook passed with `--hooks-config` blocks them, but **only with exit 2**: exit 1 is ignored.
 - Its shell keeps the `PATH` order it was given, after one folder of Tirion's own (also in a `bash -lc` shell).
 
 ## Step contract
@@ -77,9 +91,9 @@ Evidence: `docs/evidence/`.
 
 - **Night id**: the start date, `YYYY-MM-DD`, with `-2`, `-3` for further runs that day. A restart resumes the newest night that has no finished marker, even after midnight.
 - **Session id**: `porter-<night id>-<unit>-a<n>`.
-- `runs/<night>/ledger.jsonl`: `{ts, night, unit, step, attempt, status, data}`, one line per finished step. A repeated `(night, unit, step, attempt)` is not appended.
+- `runs/<night>/ledger.jsonl`: `{ts, night, unit, step, attempt, try, status, data}`, one line per finished step, retry or model switch. `try` is 1 unless a call is repeated after a provider error. A repeated `(night, unit, step, attempt, try)` is not appended.
 - `runs/<night>/heartbeat.jsonl`: every 5 minutes, `{ts, pid, unit, step, elapsedSeconds}`.
-- `runs/<night>/<unit>/{checkpoint.json, journal/}`; the report's are under `runs/<night>/_report/`. Not committed. The ledger, heartbeat and report are.
+- `runs/<night>/<unit>/{checkpoint.json, journal/}`; the report's are under `runs/<night>/_report/`. Not committed. The ledger, heartbeat, smoke log and report are.
 - The repo is public: everything written under `runs/` uses relative paths, with the home folder replaced by `~`.
 - `STOP` in the repo root: finish the current step, then stop cleanly.
 
@@ -107,7 +121,9 @@ Kill a recorded PID only if its command line carries this night id or session id
   | `.rust-anything/last-gate.json` | the last gate result; without it a deleted `tests.json` looks like a fresh clone |
 
   A passing `gate` rewrites the last two. That happens in `verify-n`, after the comparison, and each `port-n` takes its own snapshot.
-- **Build config** (checked before each `verify-n`; a hit parks the unit): no `.cargo/config*` or `rust-toolchain*` in any folder from the crate up to the targets repo root, and `$CARGO_HOME/config*` unchanged since the `port-n` snapshot (appearing counts). Folders above the targets repo are not checked: the Porter's sandbox cannot write there.
+- **Build config** (checked before each `verify-n`; a hit parks the unit): no `.cargo/config*` or `rust-toolchain*` in any folder from the crate up to the targets repo root, and `$CARGO_HOME/config*` unchanged since the `port-n` snapshot (appearing counts). Folders above the targets repo are not checked: the hook and the sandbox keep the Porter from writing there.
+- **Porter hook** (the boundary for the Porter's tools): the Porter runs with `--hooks-config` naming a `PreToolUse` hook, matcher `*`, that code writes to `.porter-home/` before each run. It exits 2, and logs the refusal, for: a `Bash` call with `sandbox_permissions` other than `use_default`, or with `sandbox_write_paths`; `Write` or `Edit` on anything but `src/port.rs`, `src/port/**`, `Cargo.toml` and `Cargo.lock` of this unit's crate (resolved paths); `read_slice`, `Grep` or `Glob` outside the targets repo; any other tool name; and **any error of its own**. Its command ends `|| exit 2`. If a run made tool calls but the hook logged none, the unit is parked.
+- Second layer: the Porter runs with `--access auto --no-subagents`, and its settings let Auto's reviewer approve nothing.
 - **Porter wrapper**: before each `port-n`, code writes `.porter-home/bin/rust-anything` for that unit and puts that folder first on the Porter's `PATH`. It passes only `build <crate>` and `diff <crate> --json`, for this unit's crate, to the real binary. Anything else exits 1 and is appended to `<crate>/.rust-anything/porter-refused.log`; `port-n` moves those lines into the ledger. It stops mistakes, not a determined agent (the real binary can still be called by path): the guard and `verify-n` are the protection.
 - `allow(` or `#[expect(` anywhere in `port.rs` or `src/port/**` is a violation. (The generated bindings contain `allow(` and are not checked.)
 - A violation parks the unit.
@@ -115,8 +131,9 @@ Kill a recorded PID only if its command line carries this night id or session id
 
 ## Watchmen
 
-- **Watchdog** (no model): starts the shift, restarts it after a crash (at most 3 times), writes the heartbeat, stops a step over `stuckStepSeconds`, enforces the night budget and `STOP`.
+- **Watchdog** (no model): starts the shift, restarts it after a crash (at most 3 times), writes the heartbeat, stops a step with no new ledger line for `stuckStepSeconds`, enforces the night budget and `STOP`.
 - **Shift Lead**: above.
+- Shift Lead and Reporter use `watchmen.model` (`gemini-3.5-flash-lite`).
 - **Reporter** (`agentStep`): once, no tools, reads the ledger. Code renders every number; the Reporter writes a short summary. A number in its text that is not in the ledger rejects the summary. The report renders without it.
 
 ## Later (Sunday)

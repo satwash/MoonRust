@@ -5,10 +5,12 @@
   "porter": {
     "maxAttempts": 3, "timeoutSeconds": 1200, "maxModelRequests": 60,
     "env": ["HOME", "PATH", "TIRION_HOME", "GEMINI_API_KEY", "CARGO_HOME", "RUSTUP_HOME"],
-    "homeDir": ".porter-home", "settings": "config/porter-tirion-settings.toml"
+    "homeDir": ".porter-home", "settings": "config/porter-tirion-settings.toml",
+    "model": "gemini-3.6-flash", "fallbackModel": "gemini-3.5-flash-lite", "fallbackConfigSet": "fallback",
+    "providerBackoffSeconds": [30, 60, 120]
   },
   "watchdog": { "heartbeatSeconds": 300, "stuckStepSeconds": 1800, "nightBudgetSeconds": 23400, "stopFile": "STOP" },
-  "watchmen": { "maxModelCallsPerNight": 30 },
+  "watchmen": { "model": "gemini-3.5-flash-lite", "maxModelCallsPerNight": 30 },
   "rustAnything": {
     "allowedCommands": ["build", "diff", "fuzz", "gate", "bench"],
     "forbiddenFlags": [

@@ -12,7 +12,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "coverage": "vitest run --coverage",
-    "night": "node src/watchdog.ts"
+    "night": "node --env-file-if-exists=.env src/watchdog.ts"
   },
   "dependencies": {
     "@future-agi/omega-core": "1.5.0",
