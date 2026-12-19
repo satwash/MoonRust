@@ -11,6 +11,9 @@ base_model = "claude-sonnet-5-5"
 [roles]
 build = "build"
 
+[permissions.approval_reviewer]
+approvable_action_types = []
+
 [telemetry]
 enabled = false
 

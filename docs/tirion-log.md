@@ -5,6 +5,7 @@ Every Tirion session that writes product code is logged here: date, session id, 
 | Date | Session | Prompt | Files touched | Outcome | Recorded |
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-19 12:20-12:28 | `build-01` (`sess_abf3c04d5e7b0e3d`), `claude-sonnet-5-5` | `prompts/build/01-spine.md` | 22: `src/` (10), `test/` (11), `.gitignore` | 8m 01s, 36 tool calls. Claude's rerun: typecheck passes, 160/160 tests, 99.2% lines. Ran the tests outside Tirion's sandbox (allowed without a prompt) | not confirmed |
+| 2026-12-19 12:35-12:36 | `sonar-01` (`sess_6d461332ccff62cf`), `claude-sonnet-5-5` | `prompts/build/05-sonar-fix.md` | 3: `src/config.ts`, `src/tools/rustAnything.ts`, `test/watchdog.test.ts` | 1m 10s. 3 findings fixed, none suppressed. Kept inside the sandbox, so 4 `ps` tests failed for Tirion; Claude's rerun: 160/160 | not confirmed |
 
 Test runs on 2026-12-19 used a fake local model server to check session behaviour. They produced no product code.
 
@@ -12,7 +13,7 @@ Test runs on 2026-12-19 used a fake local model server to check session behaviou
 
 | Date | After build | Open before | Fixed by Tirion | Open after | Gate |
 | --- | --- | --- | --- | --- | --- |
-| | | | | | |
+| 2026-12-19 | build-01 | 3 | 3 | 0 | ERROR → OK ("Sonar way", coverage 97.4%) |
 
 ## Running a build session
 
@@ -24,7 +25,7 @@ Build sessions run on `claude_code` (`claude-sonnet-5-5`, approved by the owner 
 source ../.toolchain/env.sh          # from the repo root
 export TIRION_HOME=$PWD/../.tirion-build
 mkdir -p $TIRION_HOME/config && cp config/build-tirion-settings.toml $TIRION_HOME/config/user-settings.toml
-tirion --prompt @prompts/build/01-spine.md --session-id build-01 --resume-existing
+tirion --access auto --no-subagents --prompt @prompts/build/01-spine.md --session-id build-01 --resume-existing
 ```
 
 For the video, run `tirion` (the interactive app) in the same shell and paste the prompt.
@@ -39,7 +40,7 @@ mkdir -p scratch/sonar
 curl -s "https://sonarcloud.io/api/issues/search?componentKeys=$K&resolved=false&ps=500" > scratch/sonar/issues.json
 curl -s "https://sonarcloud.io/api/hotspots/search?projectKey=$K&status=TO_REVIEW" > scratch/sonar/hotspots.json
 curl -s "https://sonarcloud.io/api/qualitygates/project_status?projectKey=$K" > scratch/sonar/gate.json
-TIRION_HOME=$PWD/../.tirion-build tirion --prompt @prompts/build/05-sonar-fix.md --session-id sonar-01 --resume-existing
+TIRION_HOME=$PWD/../.tirion-build tirion --access auto --no-subagents --prompt @prompts/build/05-sonar-fix.md --session-id sonar-01 --resume-existing
 ```
 
-These URLs work without a token for a public project; not yet tried.
+These URLs work without a token for this public project (used 2026-12-19).

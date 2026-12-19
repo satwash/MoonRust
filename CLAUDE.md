@@ -70,13 +70,17 @@ Full contract: `docs/ARCHITECTURE.md`. It replaces the many-agent crew in the or
 
 Free-key test (one-line prompt, 2026-12-19): 3.6-flash answered in 38 s; 3.5-flash-lite in 1 s; 3.8/3.7/3.5-flash gave 503 or timed out; pro models 429 (quota).
 
-**Now**: build 01 (commands in `docs/tirion-log.md`). Build time is unknown until it has run once; record it. Then a Sonar round, 02, 03, 04 the same way, the live `ms` run and a real `kill -9` during the Tirion step.
+**Done 2026-12-19**: build 01 (Tirion, 8m, `19adc58`) and Sonar round 1 (`e6748b6`). 160 tests; gate "Sonar way" OK, 0 open issues. CI confirms `SONAR_TOKEN` works.
 
-Waiting on the owner:
+**Next**: build 02, a Sonar round, 03, 04 the same way, then the live `ms` run and a real `kill -9` during the Tirion step.
 
-- SonarQube: the owner reports `SONAR_TOKEN` added and Automatic Analysis off (organization `satwash`, key `satwash_MoonRust`); the first scan will confirm it. Ask on Discord what the event's quality gate is.
-- Before build 02: add the SonarQube loop to the night workflow? Give `verify-n` its own `CARGO_HOME` and target folder (the Porter can write to both)?
-- `gh auth login`, needed before creating `moonrust-targets`.
+**Headless Tirion can leave its sandbox** (`docs/evidence/2026-12-19-sandbox-escape.md`). Build sessions now run with `--access auto` and a reviewer that approves nothing (stops escalation only, not outside writes). The Porter needs the hook in build 02.
+
+Waiting on the owner, before build 02:
+
+- Guard: reject `path`/`git` dependencies? Compare the whole targets repo, not only the unit's? (both raised by Tirion)
+- Add the SonarQube loop to the night workflow? Give `verify-n` its own `CARGO_HOME` and target folder?
+- Later: `gh auth login` before creating `moonrust-targets`; ask on Discord what the event's quality gate is.
 
 **This evening (2026-12-19), ask the owner before creating the public `moonrust-targets` repo.** Planned: MIT NOTICE for `vercel/ms`; Sonar sources = the Rust crates and our adapters; CI with a Clippy report and Rust lcov.
 
