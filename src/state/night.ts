@@ -63,6 +63,29 @@ export function finishNight(runsDir: string, night: string, reason: string, now:
   writeRunFile(finishedMarker(runsDir, night), `${JSON.stringify({ ts: now.toISOString(), reason })}\n`);
 }
 
+export interface NightStatus {
+  night: string;
+  startedAt: Date | null;
+  finished: { ts: string; reason: string } | null;
+  /** Not finished and within its budget. A night whose processes were killed still counts. */
+  running: boolean;
+}
+
+/** The newest night, for readers: unlike `openNight` it writes nothing. */
+export function latestNight(runsDir: string, budgetSeconds: number, now: Date = new Date()): NightStatus | undefined {
+  const night = listNights(runsDir).at(-1);
+  if (night === undefined) return undefined;
+  const read = <T>(name: string): T | null => {
+    const text = readIfExists(join(runsDir, night, name));
+    return text === undefined ? null : (JSON.parse(text) as T);
+  };
+  const start = read<{ startedAt: string }>("night.json");
+  const startedAt = start && new Date(start.startedAt);
+  const finished = read<{ ts: string; reason: string }>("finished.json");
+  const spent = startedAt !== null && now.getTime() - startedAt.getTime() >= budgetSeconds * 1000;
+  return { night, startedAt, finished, running: finished === null && !spent };
+}
+
 /** The recorded start of a night; records `now` if a kill came before it was written. */
 function startOf(runsDir: string, night: string, now: Date): Date {
   const path = join(runsDir, night, "night.json");

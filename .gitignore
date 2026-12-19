@@ -13,4 +13,6 @@ runs/*/*/porter.pid
 runs/*/*/porter-a*.log
 runs/*/*/baseline-*.json
 runs/*/shift.pid
+runs/*/panes/
+runs/*/panes.jsonl
 runs/**/*.tmp

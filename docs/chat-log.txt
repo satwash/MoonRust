@@ -2767,3 +2767,132 @@ Session (a) has ended. Checking how it ended, then running the tests myself.
 Typecheck passes and all 282 tests pass outside Tirion's sandbox. Now a short review of the code, plus a real run of the new heartbeat readings on this Mac.
 
 The code reads well and the heartbeat readings work on this Mac (on battery, 51.5 GB free). Saving the log, then committing and pushing.
+
+**Session (a) is finished.** It took 4m 54s, and it's committed and pushed (`310b9b9`).
+
+| Check | Result |
+|---|---|
+| Typecheck | Passes |
+| Tests (run by me, outside Tirion's sandbox) | 282 of 282 pass |
+| Line coverage | 91.5% |
+| Heartbeat readings on this Mac | Work: keyboard idle time, battery, 51.5 GB free |
+| SonarQube | Checking now |
+
+**What it added:** a live log of the Porter's work with keys and your home folder hidden, a log of Omega's events, and the three new heartbeat fields. The night budget is now 7 hours. Omega has no event for skipped steps, so after a resume Tirion records them from the saved checkpoint.
+
+**Your video:** the recording is still running and stops at about 18:53. It should show Tirion working from 18:43 to 18:46, which is plenty for a 30-second clip. Once it saves, please open it and check the text is readable. You can close private things again after 18:53.
+
+Next is the SonarQube result, then session (b). You don't need to do anything.
+
+===== Owner · 2026-12-19 18:51 =====
+
+now what next
+
+===== Claude Code · 2026-12-19 18:51 =====
+
+**Good news: I was wrong earlier, and your first recording wasn't lost.** It was still being written when I looked. It saved a full 10 minutes (18:40 to 18:50), so it covers all of session (a). Use `tirion-20261219-184049.mov` in `~/moonrust-shots/video/`. The second one is a partial duplicate and finishes at about 18:53.
+
+**What's next:**
+
+| Step | What | From you |
+|---|---|---|
+| 1. SonarQube check of session (a) (running) | Any findings go back to Tirion | Nothing |
+| 2. Session (b) | Four views, `show`, screenshots, pane text | Nothing |
+| 3. Session (c) | Pull-the-plug | Later, a recorded plug test |
+| 4. Build 03 | Morning report | Nothing |
+| 5. Nightshift and fill the night | One command; real work until morning | Nothing |
+| 6. One real Gemini port | Before tomorrow's night run | Nothing |
+
+**For you now:** after 18:53, open the first video and check that Tirion's text is readable. It recorded your whole screen, so also check nothing private shows before you use any of it.
+
+I'll start session (b) once SonarQube is clean.
+
+===== Owner · 2026-12-19 18:52 =====
+
+there is nothing tomorrow, everything is right now
+
+===== Claude Code · 2026-12-19 18:52 =====
+
+Understood: everything runs now, and I won't put anything off to tomorrow or stop to ask between steps. First, the SonarQube result.
+
+SonarQube is clean: gate OK, 0 open issues, new-code coverage 86.1%, so no fix session is needed. Starting **session (b)** now, alongside the live port.
+
+**Both are running now:**
+
+- **A real Gemini port of `ms`**, the first one with a real model. It tells us whether your free key can carry the night. It runs in a separate copy (`MoonRust-live`), and I backed up the empty port files first so we can start fresh later.
+- **Tirion session (b)**: four views, `show`, screenshots and pane text.
+
+**SonarQube for session (a):** gate OK, 0 open issues.
+
+**The rest of tonight, without stopping to ask:** (c) pull-the-plug, build 03, nightshift, fill the night, then start the overnight run. My estimate is that the run can start around 21:00-22:00, if the Claude allowance lasts and the Gemini port works.
+
+**Please plug in the charger now.** The Mac is on battery, and the overnight run needs power. Keep the lid open too.
+
+===== Owner · 2026-12-19 18:54 =====
+
+is it running?do u taking screenshot every min?
+
+===== Claude Code · 2026-12-19 18:54 =====
+
+**Yes, both are running, and screenshots are on from now.** They weren't before this: the real screenshot script is only being built now, in session (b). I've started a simple temporary one so you don't lose time.
+
+| Running | State at 18:55 |
+|---|---|
+| Screenshots | Every 60 s, first one saved at 18:54 in `~/moonrust-shots/2026-12-19-build/` |
+| Tirion session (b) | Working |
+| Real Gemini port of `ms` | Tirion started at 18:53; no tool call from Gemini yet after 1 minute |
+
+- **Screenshots capture your whole screen.** They stay on your Mac, outside the repo. Keep private apps closed, or close that Terminal window to stop them.
+- **Gemini:** if it stays silent for 3 minutes, the run switches to the backup model by itself.
+- **Charger:** the Mac is still on battery (99%). Please plug it in.
+
+===== Owner · 2026-12-19 18:55 =====
+
+So Billy automatically takes screenshot of that window. If not, I think log would be sufficient to show the run and what about the pool test? Is it done or need to do
+
+===== Claude Code · 2026-12-19 18:56 =====
+
+**Screenshots:** yes, they're automatic, one every 60 seconds. They capture **the whole main screen**, not one particular window, so a window only shows up if it's in front.
+
+**Are logs enough?**
+- **For proving the run: yes.** The rules ask for a timestamped log in `runs/`. Screenshots are extra.
+- **For the video: no.** It has to show Tirion, the agents running and pull-the-plug, so you still need screen recording for those. You already have the Tirion part.
+
+**Pull-the-plug test: not done, still needed.**
+
+| Part | State |
+|---|---|
+| Resume after a restart | Built; covered by automated tests only |
+| `npm run plug` command | Not built; it's session (c), after (b) |
+| Real plug test on a live port | Not run yet; you record it |
+
+I'll tell you when it's ready: you press record, then we run one command.
+
+**Current state:** Gemini is working. It started reading the `ms` code at 18:55. Session (b) is still building, and screenshots are running.
+
+===== Owner · 2026-12-19 18:56 =====
+
+okay, let let it run  just keep checking in between 10 minutes
+
+===== Claude Code · 2026-12-19 18:57 =====
+
+I'll check in every 10 minutes, starting about 19:00. This only works while this chat stays open and the Mac is awake and plugged in.
+
+**Status at 18:57:**
+- **Tirion session (b):** running.
+- **Gemini port:** running and making progress. It has read the code and test cases; one read was refused by the safety hook, which I'll look into.
+- **Screenshots:** on, every 60 s.
+
+Each check-in uses a little of your Claude allowance, so I'll keep the reports to a few lines.
+
+**19:00 check-in**
+- **Tirion session (b):** still building, 21 tool calls.
+- **Gemini port:** working. It has built and compared once, not passing yet, and is fixing it; one "high demand" error was retried successfully.
+- **Screenshots:** 6 saved, still running.
+- **Power:** still on battery (98%). Please plug in the charger.
+
+Session (b) has ended. Reading how it ended, and running the typecheck and tests.
+
+All 319 tests pass outside the sandbox (199 + 120), and the typecheck passes. Tirion couldn't run real `tmux` in its sandbox, so I'm testing the four-view screen myself.
+
+Real `tmux` works: the four panes are labelled in the right order, and the Processes view lists the live port's process tree. Saving, committing and pushing, then starting session (c).

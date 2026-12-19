@@ -12,7 +12,11 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "coverage": "vitest run --coverage",
-    "night": "node --env-file-if-exists=.env src/watchdog.ts"
+    "night": "node --env-file-if-exists=.env src/watchdog.ts",
+    "watch": "node --env-file-if-exists=.env src/show/watch.ts",
+    "show": "bash scripts/show.sh",
+    "shots": "bash scripts/shots.sh",
+    "timelapse": "bash scripts/timelapse.sh"
   },
   "dependencies": {
     "@future-agi/omega-core": "1.5.0",
