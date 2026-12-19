@@ -2589,3 +2589,40 @@ write all the current status and chat to the resp files and commit and push
 I'll check the real state first, so the status I write is current and not copied from memory.
 
 The README still says "no product code yet", which is wrong and public. I'm fixing that along with the other status files.
+
+**Written, committed and pushed** (`4258b45`), with nothing left uncommitted.
+
+| File | What's in it now |
+|---|---|
+| [CLAUDE.md](MoonRust/CLAUDE.md) | Current status: what's built, what isn't, your decisions, what's waiting on you |
+| [README.md](MoonRust/README.md) | It wrongly said "no product code yet"; now lists what's built, what's missing, and that there are no results yet |
+| [ARCHITECTURE.md](MoonRust/docs/ARCHITECTURE.md) | Filling the night, and pull-the-plug only while porting |
+| [chat-log.txt](MoonRust/docs/chat-log.txt) | Our chat up to your last message; this reply goes into the next commit |
+| [tirion-log.md](MoonRust/docs/tirion-log.md) | Already current, with both stopped build 03 sessions |
+
+Checked just now: all 272 tests and the typecheck pass, and the SonarQube gate is OK with 0 open issues.
+
+**We're behind the plan.** Today was meant to finish builds 01-04; 03, 03b, 03c and 04 are still not built, and the 6-hour run is planned for tomorrow night.
+
+Nothing is running. When you want the screenshot and pull-the-plug scripts, tell me to start and I'll run Tirion on that part first.
+
+===== Owner · 2026-12-19 18:28 =====
+
+Yes: start Tirion on 03b items 1-7 now, before build 03. Install tux user-level in ../.toolchain/.
+Add to 03b item 6 (shots),
+same loop, every 60 s:
+- also save each of the 4 tux panes as text with 'tux capture-pane -p t moonrust:1.‹n»' to
+t moonrust: 1. reacted);
+runs/<night>/panes/<HHMMSS>-<omega|tirion|watchmen|procs>.txt (home shown as ~, keys redacted);
+- log {ts, pane, lines} to runs/‹night>/panes. jsonl;
+- at night end, commit panes. jsonl plus one pane snapshot per pane per hour into the night's evidence folder (not all of them).
+Split it into small Tirion sessions to save the allowance: (a) items 1-3 logs + heartbeat fields,
+(b) items 4-6 viewer, show, shots + panes, (c) item 7 plug. Then item 13 nightshift after build 03.
+Start screen recording before session (a): it is our Tirion clip for the video.
+Tell me when each session ends, with the test results.
+
+===== Claude Code · 2026-12-19 18:28 =====
+
+Starting now. I read "tux" as `tmux`, and "reacted" as "redacted". First I'm checking whether I can record the screen from here, and where to get `tmux`.
+
+Checksum matched. Installing `tmux` and testing it on a private throwaway session.

@@ -41,6 +41,12 @@ Tirion writes all code and tests; you write README/docs and run the checks. No n
    - It stops 2 shots after MORNING_REPORT.md appears, or when free disk drops under 2 GB, and logs which one happened.
    `npm run timelapse [night]`: if ffmpeg is present, build ~/moonrust-shots/<night>/timelapse.mp4 at 30 fps, 1920 px wide. If not, print the iMovie hint.
 
+   Pane text too (owner, added 2026-12-19), in the same loop, every 60 s:
+   - save each of the 4 tmux panes as text with `tmux capture-pane -p -t moonrust:1.<n>` to runs/<night>/panes/<HHMMSS>-<omega|tirion|watchmen|procs>.txt (home shown as ~, keys redacted);
+   - log {ts, pane, lines} to runs/<night>/panes.jsonl;
+   - at night end, copy panes.jsonl plus one snapshot per pane per hour (not all of them) into the night's committable evidence folder. The script runs no git command.
+   With no tmux session, skip the pane text, say so once, and keep taking screenshots.
+
 7. `npm run plug`: the live pull-the-plug demo. Writes runs/<night>/plug/<HHMMSS>.json.
    a. Refuse unless the Porter is mid-port: porter pid alive and at least 3 tool lines in this attempt.
    b. Record: ledger line count and last key, porter session id, port.rs sha256 and line count, all pids, whether launchd is loaded.

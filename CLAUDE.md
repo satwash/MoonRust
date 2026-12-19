@@ -67,7 +67,7 @@ Full contract: `docs/ARCHITECTURE.md`. It replaces the many-agent crew in the or
 
 ## Status and next step (as of 2026-12-19 18:20)
 
-**Nothing is running. Wait for the owner's word before starting Tirion** (they stopped build 03 at 18:16).
+**Nothing is running** (the owner stopped build 03 at 18:16).
 
 **Built** (all by Tirion): 01 spine, 02 workflow and Porter, 2b follow-ups. 272 tests pass, typecheck passes, CI green, gate "Sonar way" OK with 0 open issues (new-code coverage 85.1%). The real `ms` unit runs end to end with the stand-in Porter (`docs/evidence/2026-12-19-standin-run/`). The real Tirion obeys the Porter hook (checked with a fake model).
 
@@ -83,9 +83,9 @@ Full contract: `docs/ARCHITECTURE.md`. It replaces the many-agent crew in the or
 
 No real Gemini port has happened; no night has run; no `runs/` evidence of a real night exists.
 
-**Asked, not yet answered**: start Tirion on 03b items 1-7 now (live views, screenshots, plug), ahead of build 03, since the owner expected those scripts already and they do not need 03; install `tmux` user-level in `../.toolchain/` for the four-pane view.
+**Go given 18:20 (2026-12-19)**: Tirion builds 03b items 1-7 now, before build 03, as three small sessions to save the allowance: (a) `prompts/build/03b-a-logs.md`, (b) `03b-b-viewer.md` (includes tmux pane text, added to item 6), (c) `03b-c-plug.md`. Session (a) waits until the owner says their screen recording is running (this app has no Screen Recording permission). Report each session's test results to the owner. `tmux` 3.8a is installed in `../.toolchain/tmux/` (official `tmux/tmux-builds` binary, checksum checked); `ffmpeg` is not installed.
 
-**Order** as last given: build 03, Sonar round, 03c, Sonar round, 03b, 04 (03b items 1-7 may move to the front, see above). Still proposed: one live Gemini port on `ms` early, `ffmpeg` install for the video clips (only needed for 03b item 13).
+**Order** now: 03b items 1-7, then build 03, then 03b item 13 (nightshift), 03c, the rest of 03b, 04, with a Sonar round after each. Still proposed: one live Gemini port on `ms` early, `ffmpeg` install for the video clips (only needed for 03b item 13).
 
 **Owner decisions** (2026-12-19):
 - Commit and push after each build session and each Sonar round; keep `docs/chat-log.txt`.
