@@ -2545,3 +2545,47 @@ When Tirion finishes, I'll run the tests, save its log, then commit, push and do
 ===== Owner · 2026-12-19 18:16 =====
 
 stop the 3rd run
+
+===== Claude Code · 2026-12-19 18:16 =====
+
+**Stopped.** I took "the 3rd run" to mean build 03, which was the only thing running.
+
+- **Processes:** no Tirion or `caffeinate` process is left.
+- **Code:** nothing changed. It was stopped after 1.5 minutes, still reading files, so **build 03 is not built**.
+- **Records:** I saved its log, noted the stop in the session log and `CLAUDE.md`, and pushed those.
+
+I won't start Tirion again until you say so. When you do, it can resume the same session.
+
+===== Owner · 2026-12-19 18:16 =====
+
+i have told you in the above prompt to write a script which take screenshot of the 4 terminals mentioned above and pull plug test
+
+===== Claude Code · 2026-12-19 18:17 =====
+
+Yes, you did, and **that script isn't written yet.** It's saved in the [03b prompt](MoonRust/prompts/build/03b-see-it-working.md), but I queued it behind build 03, so today there is nothing to screenshot or plug-test. Your rule is that Tirion writes all code, so I shouldn't write it by hand.
+
+It doesn't need build 03, so it can go first. Tirion would build items 1-7 of that prompt:
+
+| You get | Command |
+|---|---|
+| Four live views in one window: Omega, Tirion, watchmen, processes | `npm run show` |
+| A screenshot every minute while a run is going | `npm run shots` |
+| Pull-the-plug while Tirion is porting, restart, then PASS or FAIL | `npm run plug` |
+
+- **Screenshots:** each one captures your whole main screen, so the four-view window has to be on top and private apps closed. They're saved outside the repo.
+- **First test:** it can use the stand-in Porter, so no Gemini calls. Building it still uses your Claude allowance.
+- **Permission:** macOS needs Screen Recording allowed for your terminal app.
+
+The proof check, preflight, one-command night and video clips would come later.
+
+Should I start Tirion on those seven items now, install `tmux` into `.toolchain` (no sudo) for the four views, and then commit and push to `main`?
+
+===== Owner · 2026-12-19 18:18 =====
+
+write all the current status and chat to the resp files and commit and push
+
+===== Claude Code · 2026-12-19 18:18 =====
+
+I'll check the real state first, so the status I write is current and not copied from memory.
+
+The README still says "no product code yet", which is wrong and public. I'm fixing that along with the other status files.

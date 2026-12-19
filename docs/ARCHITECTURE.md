@@ -146,4 +146,12 @@ Owner approved 2026-12-19: the night workflow reads SonarQube findings for the p
 
 ## Later (Sunday)
 
-The Sonar → Tirion fix loop on ports, colorsys, and fuzz rounds that fill the night until `nightBudgetSeconds` (CPU only, real fuzzing, no padding).
+The Sonar → Tirion fix loop on ports and colorsys.
+
+## Filling the night (build 3c, not built)
+
+A night must not end when the first pass ends. Until a deadline before `nightBudgetSeconds`, the shift fuzzes passed ports, hands mismatches back to the Porter, benchmarks again and retries units blocked by the provider. No padding: with nothing to do it ends. Contract: `prompts/build/03c-fill-the-night.md`.
+
+## Pull-the-plug (build 3b, not built)
+
+Owner, 2026-12-19: pulled only while the Porter is porting, by day, as its own recorded test. The real night is left untouched.

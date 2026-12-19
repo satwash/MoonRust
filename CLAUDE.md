@@ -54,7 +54,7 @@ Full contract: `docs/ARCHITECTURE.md`. It replaces the many-agent crew in the or
 
 ## Where things are
 
-- This repo: `docs/`, `prompts/` (`build/01`-`05` and `porter.md`), `config/`, `.github/workflows/ci.yml`, `LICENSE` (MIT), project config. **No `src/` yet.**
+- This repo: `docs/`, `prompts/` (`build/01`-`05` and `porter.md`), `config/`, `.github/workflows/ci.yml`, `LICENSE` (MIT), project config, `src/` and `test/` (built by Tirion).
 - `../moonrust-targets/`: local git repo with **no commits and no remote**. `ts/ms` = `vercel/ms` @ `4ff48ce` with `rust/index-rs`, 1,193 cases, `port.rs` stubs (`diff` 0/1193). Its upstream `.git` is at `../.spike-ms-upstream.git`.
 - `scratch/` (git-ignored): diagnostics, fake model servers, Sonar downloads.
 - Repo-local `git user.email` is the owner's GitHub noreply address.
@@ -65,38 +65,46 @@ Full contract: `docs/ARCHITECTURE.md`. It replaces the many-agent crew in the or
 - Day 2, committed and pushed as `1854b21`: `ms` moved to the targets repo, `scratch/` untracked, config and pinned dependencies, design and build prompts.
 - Day 2 after review, committed and pushed as `cfd80e2` (first CI run passed; typecheck, tests and Sonar scan skip until there is code): licence, CI + Sonar workflow, Sonar-fix prompt, guard/env/state fixes, checks of Omega conditional edges, per-unit journals, `--prompt @file` and the Porter sandbox.
 
-## Status and next step
+## Status and next step (as of 2026-12-19 18:20)
 
-**Models (owner, 2026-12-19)**: build sessions 01-05 run Tirion on `claude_code` (`claude-sonnet-5-5`, private home `../.tirion-build/`, settings `config/build-tirion-settings.toml`). Porter: `gemini-3.6-flash`, fallback `gemini-3.5-flash-lite`. Watchmen: flash-lite. Provider errors are not attempts (`docs/ARCHITECTURE.md`). `claude_code` shares the Claude Pro limits with Claude Code.
+**Nothing is running. Wait for the owner's word before starting Tirion** (they stopped build 03 at 18:16).
 
-Free-key test (one-line prompt, 2026-12-19): 3.6-flash answered in 38 s; 3.5-flash-lite in 1 s; 3.8/3.7/3.5-flash gave 503 or timed out; pro models 429 (quota).
+**Built** (all by Tirion): 01 spine, 02 workflow and Porter, 2b follow-ups. 272 tests pass, typecheck passes, CI green, gate "Sonar way" OK with 0 open issues (new-code coverage 85.1%). The real `ms` unit runs end to end with the stand-in Porter (`docs/evidence/2026-12-19-standin-run/`). The real Tirion obeys the Porter hook (checked with a fake model).
 
-**Done 2026-12-19**: build 01 (Tirion, 8m, `19adc58`) and Sonar round 1 (`e6748b6`). 160 tests; gate "Sonar way" OK, 0 open issues. CI confirms `SONAR_TOKEN` works.
+**Not built**, so do not claim it:
 
-**Done**: builds 01, 02 and 2b, each with a Sonar round; gate "Sonar way" OK, 0 open issues, 272 tests, head `84b69ca`. The real `ms` unit runs end to end with the stand-in Porter (`docs/evidence/2026-12-19-standin-run/`). The real Tirion obeys the Porter hook (checked with a fake model).
+| Build | What | Prompt |
+| --- | --- | --- |
+| 03 | Shift Lead, Reporter, morning report. Two sessions made no file changes: Claude allowance ran out, then the owner stopped it | `prompts/build/03-watchmen-report.md` |
+| 03b | Live views (`show`/`watch`), screenshots (`shots`), pull-the-plug (`plug`), proof, preflight, one-command night | `prompts/build/03b-see-it-working.md` |
+| 03c | Fill the night: fuzz, fix, re-bench, retry after provider errors | `prompts/build/03c-fill-the-night.md` |
+| 04 | Kill test | `prompts/build/04-kill-test.md` |
+| 6 | SonarQube loop on the ports | not designed |
 
-**Next**: build 03 (remind the owner to record), Sonar round, **03b** (`prompts/build/03b-see-it-working.md`, owner's spec of 2026-12-19; Claude writes its item 12), Sonar round, 04, then the live `ms` run with Gemini. `gemini-3.6-flash` did not answer within 60 s at the last check.
+No real Gemini port has happened; no night has run; no `runs/` evidence of a real night exists.
 
-**Open for build 04** (referred to by the 03b spec, not designed anywhere yet; ask the owner): launchd job, heartbeat hash chain, `power.log`, sending the report to a phone (which service?), length of the report reserve. tmux and ffmpeg are not installed, and there is no Homebrew.
+**Asked, not yet answered**: start Tirion on 03b items 1-7 now (live views, screenshots, plug), ahead of build 03, since the owner expected those scripts already and they do not need 03; install `tmux` user-level in `../.toolchain/` for the four-pane view.
 
-**Plug (owner, 2026-12-19)**: only while porting, as its own test; the real 6 h night is left untouched (no timed plug, so launchd is not needed for it). **The night must still be filled**: without fuzz rounds it ends within 1-2 h and fails the 6 h rule. `rust-anything fuzz` has `--time` and `--keep` (not tried on `ms` yet).
+**Order** as last given: build 03, Sonar round, 03c, Sonar round, 03b, 04 (03b items 1-7 may move to the front, see above). Still proposed: one live Gemini port on `ms` early, `ffmpeg` install for the video clips (only needed for 03b item 13).
 
-**Go given 2026-12-19.** Order: build 03, Sonar round, 03c (`prompts/build/03c-fill-the-night.md`), Sonar round, 03b, 04. After each Tirion session copy its log to `docs/evidence/tirion-sessions/` (home as `~`, scan for secrets first). Proposed and not yet answered: one live Gemini port on `ms` after build 03; install `tmux` and `ffmpeg` user-level in `../.toolchain/`. Nothing is running: **the owner stopped build 03 on 2026-12-19 at 18:16; wait for their word before starting Tirion again.** No build 03 code exists. Recording: build 03 may go unrecorded; the video needs about 30 s of Tirion writing code (any session) and the pull-the-plug test.
+**Owner decisions** (2026-12-19):
+- Commit and push after each build session and each Sonar round; keep `docs/chat-log.txt`.
+- Tirion writes all code and tests, scripts included.
+- Pull-the-plug is done at the porting stage only, by day and recorded, as its own test. The real night is left untouched (no timed plug, so no launchd needed for it).
+- The night must be filled with real work: today it would end within 1-2 h and fail the 6 h rule.
+- Approved: guard the whole targets repo and reject `path`/`git`/`registry` dependencies; isolated verify (`.verify-home/`); SonarQube loop as build 6; report gets the Omega graph, a who-did-what tree and a restart table.
 
-**Order (owner, 2026-12-19)**: pull-the-plug test first, by day and recorded; then the overnight run, untouched. The 6 h run needs the fuzz rounds (not in builds 01-04), or it ends early.
+**Models**: build sessions run Tirion on `claude_code` (`claude-sonnet-5-5`, private home `../.tirion-build/`, settings `config/build-tirion-settings.toml`). It shares the Claude Pro allowance with Claude Code, so long chats leave less for Tirion. Porter: `gemini-3.6-flash`, fallback `gemini-3.5-flash-lite`; watchmen: flash-lite. Free-key test: 3.6-flash answered once in 38 s and later not within 60 s; 3.5-flash-lite in 1 s.
 
-**Approved by the owner 2026-12-19**: guard the whole targets repo and reject `path`/`git`/`registry` dependencies; isolated verify (`.verify-home/`); SonarQube step as build 6 after 04; report gets the Omega graph, a who-did-what tree and a restart table (build 03).
+**Checked** (`rust-anything fuzz`, scratch copy of `ms` with stub ports): 1,627 fresh cases in 15 s; `--keep` appends mismatches to `cases.jsonl`, so the expected case count changes (handled in the 03c prompt).
 
-**Headless Tirion can leave its sandbox** (`docs/evidence/2026-12-19-sandbox-escape.md`). Build sessions run with `--access auto` and a reviewer that approves nothing (stops escalation only, not outside writes). The Porter gets a hook in build 02.
+**Evidence**: after each Tirion session copy its log to `docs/evidence/tirion-sessions/` (home as `~`, scan for secrets first) and add a row to `docs/tirion-log.md`. Screen recording is the owner's job; the video needs about 30 s of Tirion writing code and the pull-the-plug test.
 
-Waiting on the owner:
+**Open for build 04** (not designed; ask the owner): launchd job, heartbeat hash chain, `power.log`, sending the report to a phone (which service?), report reserve length.
 
-- Later: `gh auth login` before creating `moonrust-targets`; ask on Discord what the event's quality gate is.
-- **Remind them to record** before the build 03 or 04 session (one clip of Tirion writing code) and before the pull-the-plug test.
+**Headless Tirion can leave its sandbox** (`docs/evidence/2026-12-19-sandbox-escape.md`). Build sessions run with `--access auto` and a reviewer that approves nothing (stops escalation only, not outside writes). The Porter has a hook.
 
-**This evening (2026-12-19), ask the owner before creating the public `moonrust-targets` repo.** Planned: MIT NOTICE for `vercel/ms`; Sonar sources = the Rust crates and our adapters; CI with a Clippy report and Rust lcov.
-
-Remind the owner to **start screen recording** before each build session.
+Waiting on the owner: `gh auth login` and a yes before creating the public `moonrust-targets` repo (planned for this evening: MIT NOTICE for `vercel/ms`; Sonar sources = the Rust crates and our adapters; CI with a Clippy report and Rust lcov); ask on Discord what the event's quality gate is; allow Screen Recording for the terminal app; keep the Mac on the charger for the night.
 
 ## Schedule (owner, 2026-12-19)
 
