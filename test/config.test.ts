@@ -2,6 +2,13 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadConfig, parseConfig } from "../src/config.ts";
+
+it("takes a shorter night budget from the environment", () => {
+  const path = new URL("../moonrust.config.json", import.meta.url).pathname;
+  expect(loadConfig(path, {}).watchdog.nightBudgetSeconds).toBe(25_200);
+  expect(loadConfig(path, { MOONRUST_NIGHT_BUDGET_SECONDS: "900" }).watchdog.nightBudgetSeconds).toBe(900);
+  expect(() => loadConfig(path, { MOONRUST_NIGHT_BUDGET_SECONDS: "15m" })).toThrow("not a number");
+});
 import { put, tempDir } from "./helpers.ts";
 
 const file = join(import.meta.dirname, "..", "moonrust.config.json");

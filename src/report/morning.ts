@@ -1,8 +1,10 @@
-// Renders runs/<night>/MORNING_REPORT.md from the ledger. No number comes from anywhere else.
+// Renders runs/<night>/MORNING_REPORT.md from the ledger; its Proof section also reads the night's other
+// files (`src/proof.ts`). No number comes from anywhere else.
 import { join } from "node:path";
 import { recordedSummary } from "../agents/reporter.ts";
 import { recordedDecision, SHIFT_LEAD_STEP } from "../agents/shiftLead.ts";
 import type { Config } from "../config.ts";
+import { buildProof, renderMarkdown } from "../proof.ts";
 import { redactKeys, writeRunFile } from "../state/files.ts";
 import { readLedger, type LedgerEntry } from "../state/ledger.ts";
 import { nightFacts, type NightFacts, type UnitFacts } from "./facts.ts";
@@ -31,12 +33,14 @@ const casesText = ({ casesPassed, casesTotal }: UnitFacts): string =>
 
 function unitTable({ units }: NightFacts): string[] {
   return [
-    "| Unit | Verdict | Cases passed/total | Attempts verified | Resumes | Porter model requests | Watchman calls |",
-    "| --- | --- | --- | --- | --- | --- | --- |",
+    "| Unit | Verdict | Worth it | Cases passed/total | Attempts verified | Resumes | Porter model requests | Watchman calls |",
+    "| --- | --- | --- | --- | --- | --- | --- | --- |",
     ...units.map(
       (unit) =>
-        `| ${unit.unit} | ${unit.verdict} | ${casesText(unit)} | ${unit.attempts} | ${unit.resumes} | ${unit.porterModelRequests} | ${unit.watchmanModelCalls} |`,
+        `| ${unit.unit} | ${unit.verdict} | ${unit.worthIt} | ${casesText(unit)} | ${unit.attempts} | ${unit.resumes} | ${unit.porterModelRequests} | ${unit.watchmanModelCalls} |`,
     ),
+    "",
+    "\"Worth it\" is per call, measured on the recorded cases, not in an application.",
   ];
 }
 
@@ -113,7 +117,7 @@ function fillLines({ fill, counts }: NightFacts): string[] {
   ];
 }
 
-export function renderReport(facts: NightFacts, ledger: LedgerEntry[], maxAttempts: number): string {
+export function renderReport(facts: NightFacts, ledger: LedgerEntry[], maxAttempts: number, proof: string[] = []): string {
   const graphs = facts.units.flatMap((unit) => {
     const graph = workflowGraph(ledger.filter((entry) => entry.unit === unit.unit), maxAttempts);
     return ["", `### ${unit.unit}`, "", "```mermaid", graph.trimEnd(), "```"];
@@ -125,6 +129,7 @@ export function renderReport(facts: NightFacts, ledger: LedgerEntry[], maxAttemp
     ...summaryLines(ledger),
     ...section("Units", [...unitTable(facts), "", ...reasons(facts)]),
     ...section("Speed", speedTable(facts)),
+    ...(proof.length > 0 ? section("Proof", proof) : []),
     ...section("Filling the night", fillLines(facts)),
     ...section("Shift Lead", shiftLeadNotes(facts, ledger)),
     ...section("Model calls", [
@@ -144,6 +149,8 @@ export interface ReportSource {
   night: string;
   config: Config;
   secrets: string[];
+  /** SonarCloud's gate, for the Proof section, when the caller asked for it. */
+  sonar?: string | undefined;
 }
 
 export function reportFacts({ runsDir, night, config }: ReportSource): NightFacts {
@@ -153,6 +160,7 @@ export function reportFacts({ runsDir, night, config }: ReportSource): NightFact
 /** Rewritten from the ledger each time, so writing it again after a kill is safe. No model is called. */
 export function writeMorningReport(source: ReportSource): void {
   const { runsDir, night, config, secrets } = source;
-  const text = renderReport(reportFacts(source), readLedger(runsDir, night), config.porter.maxAttempts);
+  const proof = renderMarkdown(buildProof(source));
+  const text = renderReport(reportFacts(source), readLedger(runsDir, night), config.porter.maxAttempts, proof);
   writeRunFile(reportPath(runsDir, night), redactKeys(text, secrets));
 }

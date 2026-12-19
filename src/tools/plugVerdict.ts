@@ -32,7 +32,8 @@ export function nextUnitLine(ledger: LedgerEntry[], record: PlugRecord): LedgerE
   return ledger.slice(record.ledgerLines).find((entry) => entry.unit !== "_watchdog" && !bookkeeping(entry.step));
 }
 
-function duplicates(ledger: LedgerEntry[]): string[] {
+/** The ledger keys that appear twice. */
+export function duplicates(ledger: LedgerEntry[]): string[] {
   const seen = new Set<string>();
   const twice: string[] = [];
   for (const { unit, step, attempt, try: number } of ledger) {

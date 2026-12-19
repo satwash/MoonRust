@@ -169,7 +169,9 @@ describe("Reporter and morning report", () => {
     expect(asked(model, "reporter")).toHaveLength(1);
     const text = report(made);
     expect(text).toContain("1 unit passed, with 2 of 2 cases.");
-    expect(text).toContain("| ms | PASSED | 2/2 | 1 |");
+    expect(text).toContain("| ms | PASSED | faster (2.00× to 2.00×) | 2/2 | 1 |");
+    expect(text).toContain("per call, measured on the recorded cases, not in an application");
+    expect(text).toContain("## Proof");
     expect(text).toContain("| ms | `format` | 2 | 20.0 | 10.0 | 2.00× |");
     expect(text).toContain("```mermaid");
     expect(text).toContain("both failed");
@@ -184,7 +186,8 @@ describe("Reporter and morning report", () => {
     await made.run({}, watchman(park, "The port is 37 times faster."));
     expect(made.ledger().find((entry) => entry.step === "reporter")?.status).toBe("rejected");
     expect(report(made)).toContain("the Reporter's text was rejected");
-    expect(report(made)).not.toContain("37");
+    // Not just "37": the Proof section holds clock times.
+    expect(report(made)).not.toContain("37 times");
   });
 
   it("rejects invented numbers in words, and long summaries", () => {

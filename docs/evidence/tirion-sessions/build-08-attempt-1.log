@@ -1,0 +1,24 @@
+start 20:34:58
+tirion: session sess_4f3e2f0d149227d7
+tool: read_slice, prompts/build/03b-see-it-working.md
+tool: shell, cat package.json; ls src src/* test scripts config; git status --short | head -20; git log --oneline | head -5; wc -l src/*.ts src/*/*.ts
+tool: shell, cat src/report/facts.ts src/report/morning.ts src/workflow/report.ts
+tool: shell, ls test test/fixtures src/state src/tools; cat src/state/night.ts src/state/ledger.ts src/state/files.ts src/tools/machine.ts
+tool: shell, cat src/watchdog.ts scripts/shots.sh scripts/show.sh scripts/timelapse.sh
+tool: shell, cat src/plug.ts src/tools/plugVerdict.ts
+tool: shell, cat src/shift.ts src/workflow/context.ts src/workflow/unit.ts; cat moonrust.config.json; sed -n 1,193p src/config.ts
+tool: shell, cat test/helpers.ts test/scripts.test.ts; sed -n 1,80p test/plug.test.ts; grep -n "morning\|renderReport\|## Speed\|unitTable\|| Unit |" test/*.ts | head -40
+tool: shell, cat src/tools/shotLog.ts src/tools/porterLog.ts src/show/sections.ts; ls runs docs/evidence docs/evidence/2026-12-19-first-pass-ms sonar-project.properties vitest.config.ts; cat sonar-project.properties vitest.config.ts .gitignore tsconfig.json; which shellcheck
+tool: shell, cat src/tools/shotLog.ts src/tools/porterLog.ts src/show/sections.ts; ls runs docs/evidence docs/evidence/2026-12-19-first-pass-ms sonar-project.properties vitest.config.ts; cat sonar-project.properties vitest.config.ts .gitignore tsconfig.json; which shellcheck, failed: exit 1
+tool: shell, cat sonar-project.properties vitest.config.ts .gitignore tsconfig.json; ls runs docs/evidence docs/evidence/2026-12-19-first-pass-ms; which shellcheck jq tmux ffmpeg
+tool: shell, cat sonar-project.properties vitest.config.ts .gitignore tsconfig.json; ls runs docs/evidence docs/evidence/2026-12-19-first-pass-ms; which shellcheck jq tmux ffmpeg, failed: exit 1
+tool: shell, cat src/tools/porterLog.ts src/tools/evidence.ts src/tools/processes.ts; sed -n 1,90p src/show/sections.ts; grep -n "sonar\|gate\|_evidence\|evidenceDir" -i src/workflow/*.ts src/tools/*.ts src/report/*.ts | head -60
+tool: read_slice, test/watchmen.test.ts
+tool: shell, cat src/workflow/steps.ts; grep -n "step: \"\(bench\|bench-final\|record\|verify\|gate\)\|bench\b" src/workflow/fill.ts | head -30; grep -rn "runWatchdog\|shift.ts\|shiftProject\|stand-in\|MOONRUST_PORTER\|PORTER_PROGRAM" src test/shiftProject.ts | head -30
+tool: shell, cat scratch/record.command; ls scratch docs/evidence/2026-12-19-plug-test; cat docs/evidence/2026-12-19-plug-test/README.md; cat test/fake-porter.mjs; sed -n 75,160p test/shiftProject.ts
+tool: shell, cd docs/evidence/2026-12-19-first-pass-ms; cat finished.json; head -3 heartbeat.jsonl; wc -l heartbeat.jsonl ledger.jsonl; grep -v '"report"' ledger.jsonl | cut -c1-260 | head -30; cd ../../..; sed -n 80,200p test/plug.test.ts; sed -n 129,193p src/config.ts; sed -n 40,75p src/tools/porter.ts; man screencapture | col -b | grep -A2 -- '-[vVgGk] ' | head -40
+tool: shell, cat src/show/text.ts; sed -n 160,193p src/config.ts; grep -n "loadConfig" -r src test | grep -v "^test.*join(.*moonrust.config" | head -20
+tirion: failed after 3m 18s, 16 tool calls, 2 files, claude-sonnet-5-5, 418,806 input and 28,471 output tokens, $0.76, session sess_4f3e2f0d149227d7
+error: quota exhausted; resets in 2h 31m (2026-12-19 23:10)
+  next: your allowance with the provider is used up until it resets in 2h 31m: continue it in the session with `tirion --resume sess_4f3e2f0d149227d7` once it does, or now on another provider's model with `tirion --resume sess_4f3e2f0d149227d7 --build-provider-profile <profile> --build-base-model <id>`
+end 20:38:17 exit 1

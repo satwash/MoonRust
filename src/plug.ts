@@ -1,8 +1,10 @@
 // `npm run plug`: kill -9 the night while the Porter is writing, start it again, and check that nothing was
 // redone. Only processes named in the night's pid files, with this folder in their command line, are
 // signalled (and what they started). `--mark` and `--check` do the same around a real power cut.
+// For `npm run nightshift`: `--ready` only says whether the plug could be pulled now, and `--auto` pulls
+// it and starts the night again without asking.
 import { execFileSync, spawn } from "node:child_process";
-import { readdirSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -37,7 +39,7 @@ export interface PlugOptions {
   signal?: AbortSignal;
 }
 
-type Plug = Required<Omit<PlugOptions, "signal">> & { runsDir: string; signal?: AbortSignal };
+type Plug = Required<Omit<PlugOptions, "signal">> & { runsDir: string; signal?: AbortSignal; auto?: boolean };
 
 function output(program: string, args: string[]): string | undefined {
   try {
@@ -70,7 +72,10 @@ function waitForEnter(): Promise<boolean> {
 /** What `npm run night` does, in its own process group so that leaving the plug does not end the night. */
 function startNight(root: string): void {
   const args = ["--env-file-if-exists=.env", join(root, "src", "watchdog.ts")];
-  const child = spawn(process.execPath, args, { cwd: root, detached: true, stdio: "inherit" });
+  // The night keeps the Mac awake, as it did before the plug.
+  const awake = "/usr/bin/caffeinate";
+  const [program, prefix] = existsSync(awake) ? [awake, ["-is", process.execPath]] : [process.execPath, []];
+  const child = spawn(program, [...prefix, ...args], { cwd: root, detached: true, stdio: "inherit" });
   child.on("error", (error) => console.error(`plug: cannot start the night: ${error.message}`));
   child.unref();
 }
@@ -226,6 +231,8 @@ async function pull(plug: Plug, { pids }: PlugRecord): Promise<string[]> {
 interface Return {
   /** From `from` to the new shift-start line. */
   backSeconds: number | null;
+  /** Who started the night again; only "launchd" and "script" need no person. */
+  restartedBy: "launchd" | "script" | "enter" | "someone" | "nobody";
   problem?: string;
 }
 
@@ -238,10 +245,14 @@ async function bringBack(plug: Plug, record: PlugRecord, from: number): Promise<
   const started = () => ledger().slice(record.ledgerLines).find((entry) => entry.step === "shift-start");
   const running = ownProcess(plug, join(plug.runsDir, record.night, "watchdog.pid"), /\/src\/watchdog\.ts(?:\s|$)/);
   let since = from;
+  let restartedBy: Return["restartedBy"] = record.launchd ? "launchd" : "someone";
   if (record.launchd) plug.print("launchd is loaded: not touching anything, waiting for a new watchdog");
   else if (!started() && running === undefined) {
-    plug.print("Press Enter to start the night again (npm run night)");
-    if (!(await plug.waitForEnter())) return { backSeconds: null, problem: "the night was not started again: no Enter" };
+    plug.print(plug.auto ? "starting the night again" : "Press Enter to start the night again (npm run night)");
+    if (!plug.auto && !(await plug.waitForEnter())) {
+      return { backSeconds: null, restartedBy: "nobody", problem: "the night was not started again: no Enter" };
+    }
+    restartedBy = plug.auto ? "script" : "enter";
     since = Date.now();
     plug.startNight();
   }
@@ -249,7 +260,7 @@ async function bringBack(plug: Plug, record: PlugRecord, from: number): Promise<
   plug.print("waiting for the next ledger line");
   while (nextUnitLine(ledger(), record) === undefined && Date.now() < deadline) await sleep(plug.pollMs);
   const start = started();
-  return { backSeconds: start ? Math.round((Date.parse(start.ts) - since) / 100) / 10 : null };
+  return { backSeconds: start ? Math.round((Date.parse(start.ts) - since) / 100) / 10 : null, restartedBy };
 }
 
 const plugDir = (plug: Plug, night: string): string => join(plug.runsDir, night, "plug");
@@ -262,12 +273,13 @@ interface Result {
   verdict: PlugVerdict;
   backSeconds: number | null;
   left: string[] | null;
+  restartedBy: Return["restartedBy"];
 }
 
 /** Prints PASS or FAIL and writes it to the plug's file and to runs/kill-test.jsonl. */
-function report(plug: Plug, { variant, record, verdict, backSeconds, left }: Result): number {
+function report(plug: Plug, { variant, record, verdict, backSeconds, left, restartedBy }: Result): number {
   const file = join(plugDir(plug, record.night), `${stamp(record.ts)}.json`);
-  const data = { variant, ...record, left, backSeconds, ...verdict };
+  const data = { variant, ...record, left, backSeconds, restartedBy, ...verdict };
   writeRunFile(file, `${JSON.stringify(data, null, 2)}\n`);
   appendJsonl(join(plug.runsDir, "kill-test.jsonl"), { ...data, finishedAt: new Date().toISOString() });
   const back = backSeconds === null ? "MISSING" : `${backSeconds} s`;
@@ -278,11 +290,12 @@ function report(plug: Plug, { variant, record, verdict, backSeconds, left }: Res
 
 /** Waits for the night to come back, judges it and reports. */
 async function finish(plug: Plug, variant: Result["variant"], record: PlugRecord, from: number, left: string[] | null): Promise<number> {
-  const { backSeconds, problem } = await bringBack(plug, record, from);
+  const { backSeconds, restartedBy, problem } = await bringBack(plug, record, from);
   const verdict = judgePlug(join(plug.runsDir, record.night), record, readLedger(plug.runsDir, record.night));
   const extra = [...(problem ? [problem] : []), ...(left ?? []).map((line) => `still running after the kill: ${line}`)];
   const reasons = [...extra, ...verdict.reasons];
-  return report(plug, { variant, record, verdict: { pass: reasons.length === 0, reasons }, backSeconds, left });
+  const verdictNow = { pass: reasons.length === 0, reasons };
+  return report(plug, { variant, record, verdict: verdictNow, backSeconds, left, restartedBy });
 }
 
 async function demo(plug: Plug): Promise<number> {
@@ -321,14 +334,27 @@ async function check(plug: Plug): Promise<number> {
   return finish(plug, "power-button", record, boot, null);
 }
 
-const MODES: Record<string, (plug: Plug) => Promise<number>> = { "": demo, "--mark": mark, "--check": check };
+/** Refused (exit 1) until the plug could be pulled; nothing is touched. */
+async function ready(plug: Plug): Promise<number> {
+  midPort(plug);
+  plug.print("ready: the Porter is mid-port");
+  return 0;
+}
+
+const MODES: Record<string, (plug: Plug) => Promise<number>> = {
+  "": demo,
+  "--auto": (plug) => demo({ ...plug, auto: true }),
+  "--ready": ready,
+  "--mark": mark,
+  "--check": check,
+};
 
 export async function runPlug(args: string[], options: PlugOptions): Promise<number> {
   const plug = withDefaults(options);
   const name = args.join(" ");
   const mode = Object.hasOwn(MODES, name) ? MODES[name] : undefined;
   if (mode === undefined) {
-    plug.print("usage: npm run plug [-- --mark | --check]  (--at is not built)");
+    plug.print("usage: npm run plug [-- --auto | --ready | --mark | --check]  (--at is not built)");
     return 2;
   }
   try {

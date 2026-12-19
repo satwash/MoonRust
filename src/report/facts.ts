@@ -20,6 +20,8 @@ export interface UnitFacts {
   /** Attempts that were verified. */
   attempts: number;
   speed: SpeedRow[];
+  /** Whether the port is worth it, per call on the recorded cases. */
+  worthIt: string;
   /** Times it was resumed from its checkpoint. */
   resumes: number;
   porterModelRequests: number;
@@ -72,6 +74,18 @@ function speedRows(report: unknown): SpeedRow[] {
   }));
 }
 
+/** KEEP below 1.1 everywhere, faster from 1.2 somewhere. Judged on the unrounded `bench` numbers. */
+function worthIt(verdict: string, report: unknown): string {
+  if (!verdict.startsWith("PASSED")) return "not proven";
+  const rows = Array.isArray(report) ? (report as Data[]) : [];
+  const speeds = rows.map((row) => row?.["speedup"]).filter((value): value is number => typeof value === "number");
+  if (speeds.some((speed) => speed >= 1.2)) {
+    return `faster (${Math.min(...speeds).toFixed(2)}× to ${Math.max(...speeds).toFixed(2)}×)`;
+  }
+  if (speeds.length === 0 || speeds.length < rows.length) return "MISSING (no speed recorded)";
+  return speeds.every((speed) => speed < 1.1) ? "KEEP the original" : "no clear gain";
+}
+
 function porterRequests(lines: LedgerEntry[]): number {
   return lines
     .filter((entry) => isPortStep(entry.step))
@@ -95,14 +109,18 @@ function unitFacts(unit: string, lines: LedgerEntry[]): UnitFacts {
   const verified = lines.filter((entry) => /^verify-\d+$/.test(entry.step));
   const cases = dataOf(verified.findLast((entry) => dataOf(entry)["cases"] !== undefined))["cases"] as Data | undefined;
   const lastError = lines.findLast((entry) => entry.step === "error");
+  const recorded = record ? String(dataOf(record)["verdict"]) : "NOT FINISHED";
+  const verdict = open ? "PARKED" : recorded;
+  const bench = dataOf(lines.findLast((entry) => entry.step === "bench" || entry.step === "bench-final"))["report"];
   return {
     unit,
-    verdict: open ? "PARKED" : record ? String(dataOf(record)["verdict"]) : "NOT FINISHED",
+    verdict,
     reason: open ?? (dataOf(record ?? lastError)["reason"] as string | undefined),
     casesPassed: cases?.["passed"] as number | undefined,
     casesTotal: cases?.["total"] as number | undefined,
     attempts: verified.length,
-    speed: speedRows(dataOf(lines.findLast((entry) => entry.step === "bench" || entry.step === "bench-final"))["report"]),
+    speed: speedRows(bench),
+    worthIt: worthIt(verdict, bench),
     resumes: lines.filter((entry) => entry.step === "resume").length,
     porterModelRequests: porterRequests(lines),
     watchmanModelCalls: lines.filter((entry) => entry.status === CALL_STATUS).length,

@@ -22,7 +22,7 @@ function only(folder: string, tools: string[]): string {
 }
 
 it("the scripts pass bash -n", () => {
-  for (const name of ["show", "shots", "timelapse"]) {
+  for (const name of ["show", "shots", "timelapse", "nightshift"]) {
     const { status, stderr } = spawnSync("/bin/bash", ["-n", scriptPath(name)], { encoding: "utf8" });
     expect({ name, status, stderr }).toEqual({ name, status: 0, stderr: "" });
   }
@@ -175,6 +175,92 @@ esac`,
     expect(result.status).toBe(1);
     expect(result.stdout).toContain("brew install tmux");
     expect(result.stdout.match(/npm run watch -- --pane \w+/g)).toHaveLength(4);
+  });
+});
+
+describe("nightshift.sh", { timeout: 40_000 }, () => {
+  /** A fake `node` plays the night: the scripts are real, nothing of the repo's runs/ is touched. */
+  function setup(options: { preflight?: number } = {}) {
+    const root = tempDir();
+    const bin = join(root, "bin");
+    const home = join(root, "home");
+    const runDir = join(root, "runs", NIGHT);
+    put(home, ".keep");
+    script(
+      bin,
+      "node",
+      `shift
+name=\${1##*/}; shift
+echo "$name $* budget=$MOONRUST_NIGHT_BUDGET_SECONDS" >> '${root}/calls'
+case $name in
+  preflight.ts) echo "preflight says"; exit ${options.preflight ?? 0} ;;
+  watchdog.ts)
+    mkdir -p '${runDir}'; echo $$ > '${runDir}/watchdog.pid'; sleep 2
+    echo report > '${runDir}/MORNING_REPORT.md'; echo '{}' > '${runDir}/finished.json' ;;
+  shotLog.ts) [ -f '${runDir}/watchdog.pid' ] || exit 3; echo "${NIGHT} ${runDir}" ;;
+  proof.ts) echo "NIGHT OK" ;;
+  pack.ts) echo "pack: done" ;;
+esac`,
+    );
+    script(bin, "caffeinate", `echo "caffeinate $1" >> '${root}/calls'\n[ "$2" = -w ] && exit 0\nshift; exec "$@"`);
+    script(bin, "screencapture", `for last; do :; done\nprintf mov > "$last"`);
+    script(bin, "launchctl", "exit 0");
+    script(
+      bin,
+      "tmux",
+      `echo "tmux $1" >> '${root}/calls'
+case $1 in has-session) [ -f '${root}/session' ] ;; new-session) : > '${root}/session'; echo @1 ;; *) echo 1 ;; esac`,
+    );
+    const env = {
+      PATH: `${bin}:/usr/bin:/bin`,
+      HOME: home,
+      MOONRUST_POLL_SECONDS: "0.2",
+      MOONRUST_SHOT_SECONDS: "0.1",
+      MOONRUST_CLIP_SECONDS: "1",
+    };
+    const run = (...args: string[]) =>
+      spawnSync("/bin/bash", [scriptPath("nightshift"), ...args], { env, encoding: "utf8", timeout: 30_000 });
+    const calls = () => readFileSync(join(root, "calls"), "utf8");
+    return { run, calls, runDir, home };
+  }
+
+  it("runs the night under caffeinate, pulls the plug with --plug, then proves and packs it", () => {
+    const { run, calls, runDir, home } = setup();
+    const result = run("--plug", "--budget", "900");
+    expect(result.status).toBe(0);
+    const log = readFileSync(join(runDir, "nightshift.log"), "utf8");
+    for (const step of ["preflight ok", "show ok", "night-start ok", "night ok", "plug ok", "report ok", "proof ok"]) {
+      expect(log).toContain(step);
+    }
+    expect(log).toContain("pack ok: pack: done");
+    const made = calls();
+    expect(made).toContain("preflight.ts --no-open budget=900");
+    expect(made).toContain("caffeinate -is");
+    expect(made).toContain("plug.ts --ready");
+    expect(made).toContain("plug.ts --auto");
+    expect(made).toContain(`proof.ts ${NIGHT}`);
+    expect(made).toContain(`pack.ts ${NIGHT}`);
+    const videos = readJsonl<{ clip: string }>(join(runDir, "videos.jsonl")).map((line) => line.clip);
+    expect(videos).toEqual(["01-night-start", "02-plug", "04-morning-proof"]);
+    expect(readdirSync(join(home, "moonrust-shots", NIGHT, "pack", "clips"))).toHaveLength(3);
+    // The time-lapse has no screenshots here: logged, and the rest went on.
+    expect(log).toContain("timelapse fail");
+  });
+
+  it("does not touch the plug without --plug", () => {
+    const { run, calls } = setup();
+    expect(run().status).toBe(0);
+    expect(calls()).not.toContain("plug.ts");
+  });
+
+  it("starts nothing when preflight fails, and refuses bad arguments", () => {
+    const { run, calls } = setup({ preflight: 1 });
+    const result = run();
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain("preflight says");
+    expect(calls()).not.toContain("watchdog.ts");
+    expect(calls()).not.toContain("tmux");
+    expect(run("--budget", "x").status).toBe(2);
   });
 });
 

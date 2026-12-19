@@ -110,6 +110,23 @@ awk -v p="$5" '$1 == p { $1 = $2 = $3 = $4 = ""; sub(/^ +/, ""); print; found = 
 }
 
 describe("pulling the plug", () => {
+  it("says with --ready whether it could be pulled, and pulls nothing", async () => {
+    const early = night({ toolLines: 1 });
+    expect(await early.plug(["--ready"])).toBe(1);
+    const made = night();
+    expect(await made.plug(["--ready"])).toBe(0);
+    expect(Object.values(made.pids).every((pid) => isAlive(pid))).toBe(true);
+    expect(made.results()).toEqual([]);
+  });
+
+  it("starts the night again by itself with --auto, and records that nobody was asked", async () => {
+    const made = night();
+    const waitForEnter = async (): Promise<boolean> => Promise.reject(new Error("must not ask"));
+    expect(await made.plug(["--auto"], { waitForEnter })).toBe(0);
+    expect(made.started()).toBe(1);
+    expect(made.results()).toMatchObject([{ pass: true, restartedBy: "script" }]);
+  });
+
   it("kills the three processes, starts the night again and passes", async () => {
     const made = night();
     expect(await made.plug()).toBe(0);

@@ -188,6 +188,13 @@ export function parseConfig(value: unknown): Config {
   };
 }
 
-export function loadConfig(path: string): Config {
-  return parseConfig(JSON.parse(readFileSync(path, "utf8")));
+/** `MOONRUST_NIGHT_BUDGET_SECONDS` shortens a test night (`npm run nightshift -- --budget`). */
+export function loadConfig(path: string, env: NodeJS.ProcessEnv = process.env): Config {
+  const config = parseConfig(JSON.parse(readFileSync(path, "utf8")));
+  const budget = env["MOONRUST_NIGHT_BUDGET_SECONDS"];
+  if (budget) {
+    if (!/^[1-9]\d*$/.test(budget)) throw new Error("config: MOONRUST_NIGHT_BUDGET_SECONDS is not a number of seconds");
+    config.watchdog.nightBudgetSeconds = Number(budget);
+  }
+  return config;
 }

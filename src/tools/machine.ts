@@ -30,7 +30,7 @@ function output(program: string, args: string[]): string {
   }
 }
 
-function freeGB(folder: string): number | null {
+export function freeGB(folder: string): number | null {
   try {
     const { bavail, bsize } = statfsSync(folder);
     return Math.round((bavail * bsize) / 1e8) / 10;
