@@ -6,6 +6,8 @@ Every Tirion session that writes product code is logged here: date, session id, 
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-19 12:20-12:28 | `build-01` (`sess_abf3c04d5e7b0e3d`), `claude-sonnet-5-5` | `prompts/build/01-spine.md` | 22: `src/` (10), `test/` (11), `.gitignore` | 8m 01s, 36 tool calls. Claude's rerun: typecheck passes, 160/160 tests, 99.2% lines. Ran the tests outside Tirion's sandbox (allowed without a prompt) | not confirmed |
 | 2026-12-19 12:35-12:36 | `sonar-01` (`sess_6d461332ccff62cf`), `claude-sonnet-5-5` | `prompts/build/05-sonar-fix.md` | 3: `src/config.ts`, `src/tools/rustAnything.ts`, `test/watchdog.test.ts` | 1m 10s. 3 findings fixed, none suppressed. Kept inside the sandbox, so 4 `ps` tests failed for Tirion; Claude's rerun: 160/160 | not confirmed |
+| 2026-12-19 12:53-13:10 | `build-02` (`sess_c9295c17b40179eb`), `claude-sonnet-5-5` | `prompts/build/02-workflow-porter.md` | 26, per Tirion | 17m 05s, 79 tool calls. Ended `incomplete`: its `npm test` could not pass inside the sandbox (4 `ps` tests). Claude's rerun: 265/265; real `ms` run with the stand-in Porter parked in 82 s | not confirmed |
+| 2026-12-19 13:16-13:18 | `build-02b` (`sess_13eb592ad8e6c94c`), `claude-sonnet-5-5` | `prompts/build/02b-followups.md` | 17, per Tirion | 2m 20s. First-reply limit, `.DS_Store`, 4 Sonar findings. Claude's rerun: 272/272 | not confirmed |
 
 Test runs on 2026-12-19 used a fake local model server to check session behaviour. They produced no product code.
 
@@ -14,6 +16,7 @@ Test runs on 2026-12-19 used a fake local model server to check session behaviou
 | Date | After build | Open before | Fixed by Tirion | Open after | Gate |
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-19 | build-01 | 3 | 3 | 0 | ERROR → OK ("Sonar way", coverage 97.4%) |
+| 2026-12-19 | build-02 | 4 | 4 | 0 | ERROR → OK (coverage 85.1%) |
 
 ## Running a build session
 

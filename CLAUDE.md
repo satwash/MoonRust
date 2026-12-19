@@ -14,6 +14,7 @@ Pitch: "Everyone wants to rewrite it in Rust. Moonrust tells you overnight wheth
 
 - **Tirion writes all product code**: crew, agents, tool wrappers, demo apps, adapters, every `port.rs`. Claude writes only prompts, config, `docs/`, and throwaway diagnostics in `scratch/`. If about to hand-write product code, turn it into a Tirion prompt.
 - Log every Tirion session (prompt, files touched, outcome) in `docs/tirion-log.md`.
+- **Keep the chat log** (owner, 2026-12-19): before each commit run `python3 -I scratch/export-chat.py` and commit `docs/chat-log.txt`. A new Claude session adds its ID to `SESSIONS` in that script. The repo is public: read what is new before pushing.
 - Remind the owner to screen-record important Tirion sessions (crew, demo apps, first rejected port).
 - **Ask before**: public repos, pushing to `main`, PRs, posting, spending money, sudo installs, deleting.
 - **Standing permission** (owner, 2026-12-19): commit and push to `main` after each build session and each Sonar round.
@@ -72,7 +73,9 @@ Free-key test (one-line prompt, 2026-12-19): 3.6-flash answered in 38 s; 3.5-fla
 
 **Done 2026-12-19**: build 01 (Tirion, 8m, `19adc58`) and Sonar round 1 (`e6748b6`). 160 tests; gate "Sonar way" OK, 0 open issues. CI confirms `SONAR_TOKEN` works.
 
-**Now**: build 02 (`scratch/build-02.log`), then review, the real `ms` run with the fake Porter, a Sonar round, 03, 04, and the live run.
+**Done**: builds 01, 02 and 2b, each with a Sonar round; gate "Sonar way" OK, 0 open issues, 272 tests, head `84b69ca`. The real `ms` unit runs end to end with the stand-in Porter (`docs/evidence/2026-12-19-standin-run/`). The real Tirion obeys the Porter hook (checked with a fake model).
+
+**Next**: build 03 (remind the owner to record), Sonar round, 04, then the live `ms` run with Gemini. `gemini-3.6-flash` did not answer within 60 s at the last check.
 
 **Order (owner, 2026-12-19)**: pull-the-plug test first, by day and recorded; then the overnight run, untouched. The 6 h run needs the fuzz rounds (not in builds 01-04), or it ends early.
 
