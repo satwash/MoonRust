@@ -3196,3 +3196,531 @@ Four tests failed outside the sandbox too, and the suite took 8 minutes, much lo
 The Mac is going to sleep between commands now that the night's `caffeinate` has ended, which stretches everything. I'll keep it awake while I test.
 
 All 424 tests pass in under a minute with the Mac awake, so the earlier failures came from sleep, not the code. Next I'll save Tirion's session log, commit, push and check SonarQube.
+
+SonarQube shows the gate OK with 0 open issues and 89.5% new-code coverage. I'll record that and release the keep-awake I started.
+
+All the fixes are in and pushed (latest commit `0cdb606`):
+
+- **SonarQube:** the gate passes, with 0 open issues and 89.5% coverage on new code.
+- **Tests:** all 424 pass. Four failed on the first run only because the Mac went to sleep during it.
+- **Summary:** porting time, fuzzing time and night length are now separate values, so it shouldn't mix them up again.
+- **Proof check:** it now lists every keyboard or mouse input it sampled and each stretch on battery.
+
+What's left today hasn't changed: record the pull-the-plug test before 13:30 if you can, then do tonight's run from empty stubs. Tell me when you're at the Mac and ready to record, and I'll give you the steps.
+
+===== Owner · 2026-12-20 08:56 =====
+
+done? whats remmaining?
+
+===== Claude Code · 2026-12-20 08:56 =====
+
+The first full run and its fixes are done. **The entry itself isn't finished**: there are three days left, and submission is Wednesday 23 December (aim for 20:00).
+
+**Done**
+- The overnight system works: porting, checking, fuzzing, the morning report, live views, proof and the pull-the-plug tool.
+- `ms` passes all 1,193 cases with real models.
+- SonarQube gate is passing on our own code.
+
+**Remaining**
+
+| When | What | Who |
+| --- | --- | --- |
+| Today, before 13:30 | Record the pull-the-plug test | You record, I guide |
+| Today | Make SonarQube check each Rust port and send problems back to Tirion | Me and Tirion |
+| Tonight | Hands-off run from empty stubs, on the charger | You start nothing else, don't touch the Mac |
+| Mon | Kill test (stop it repeatedly, check nothing is redone) | Me and Tirion |
+| Mon–Tue | A second target (`colorsys` or `difflib`) and a demo app | Me and Tirion |
+| Tue | Video (3 minutes max); Tuesday night is the backup run | You record, I write the script |
+| Wed | README, feedback form, submit | I write, you submit |
+
+**The biggest gap is the SonarQube step.** The event's top tier is "nothing gets merged until SonarQube passes it", and today SonarQube checks only our own code, not the Rust ports.
+
+**What I need from you for it**
+1. Run `../.toolchain/bin/gh auth login` in the `MoonRust` folder.
+2. Once the new repo exists, add it in SonarQube Cloud.
+3. Ask on the event's Discord which quality gate they judge against.
+
+Do you approve creating a **public** GitHub repo, `satwash/moonrust-targets`, holding the Rust ports and the `vercel/ms` source they are built from, with its MIT licence notice?
+
+===== Owner · 2026-12-20 08:59 =====
+
+--- pasted ---
+
+WeMakeDevs Logo
+Challenge
+Prizes
+Get Started
+Judging
+Sponsors
+Resources
+FAQ
+WeMakeDevs
+Sonar
+Future AGI
+3,977 registered
+Dec 17–23, 2026 · Online
+
+Ends in 3 days, 15 hours
+NIGHTSHIFT
+
+Build AI agents that work while you sleep
+
+Built for platform engineers, SREs and developers, and open to everyone.
+
+Build a small team of AI agents that takes care of a boring developer job overnight. Write it with Tirion, Sonar's coding agent, run it on Omega, Future AGI's agent framework, and wake up to code that's checked and holds up.
+
+This hackathon is sponsored by Sonar and Future AGI.
+
+Hacking starts
+    Thu, Dec 17, 12:01 AM IST
+Submissions close
+    Wed, Dec 23, 11:59 PM IST
+
+Registered
+
+Join solo or start a team of up to 4 people and invite the rest by email, or wait for someone to invite you.
+Overview
+Judges
+Schedule
+Rules
+Resources
+
+01 / The challenge
+Your agents take the night shift
+
+In one line: pick a boring developer chore, and build AI agents that do it overnight without you.
+
+Every dev team has jobs nobody wants to do: sorting new GitHub issues, updating old packages, fixing flaky tests and keeping the docs up to date. AI agents can do these jobs now. The hard part is trusting what they did while nobody was watching.
+
+In Night Shift, you build a small team of AI agents that does one of these jobs by itself, overnight. You build it so the work still holds up in the morning.
+Morning reportExample · 07:00 AM
+
+Good morning. Here is what happened while you were asleep:
+
+    12 new issues sorted and labelled
+    3 packages updated, all checks passed
+    1 flaky test fixed
+    03:12 AM: the process stopped. 03:13 AM: picked up again from step 4 of 6
+    SonarQube quality gate: Passed
+    Needs you: 1 pull request to approve
+
+Two tools, two jobs
+Build it with Tirion.
+
+Tirion is a free coding agent from Sonar. You use it to write your project. Code quality and security checks are built into how Tirion works, so the code it writes holds up. It also trims what the model has to read, which Sonar says cuts the cost of each attempt by 10 to 33%.
+Run it on Omega.
+
+Omega is an open-source framework from Future AGI for teams of AI agents that run for hours or days. It saves your agents' progress as they work, so if something crashes at 3 AM, they carry on from where they stopped.
+
+The short version: Build it with Tirion, run it on Omega.
+
+How a night shift works
+
+    01
+    Pick a chore.
+
+    Choose a real developer job that keeps coming back, like sorting issues or updating packages.
+    02
+    Build your crew with Tirion.
+
+    Use Tirion to write a small team of agents on Omega. SonarQube checks your code each time you push it to GitHub.
+    03
+    Clock out.
+
+    Start your agents and leave them alone. They need to run by themselves for at least 6 hours and keep a log of what they did.
+    04
+    Pull the plug.
+
+    In your demo, stop the program in the middle of a job and start it again. Your agents should carry on from where they stopped, not start over.
+
+What you need to submit
+
+    A public GitHub repo with your project, started during the hackathon. Your README should explain what your agents do and how to run them.
+    Your SonarQube Cloud project link, with the quality gate passing on your main branch.
+    A run log showing your agents worked on their own for at least 6 hours during the hackathon.
+    A demo video of 3 minutes or less. It should show Tirion building your project, your agents at work, and the pull-the-plug test.
+    A short feedback form on Tirion and Omega: what worked, what broke and what's missing. It takes a few minutes and goes straight to the Sonar and Future AGI teams.
+
+Set it up with one prompt
+
+Open Tirion in an empty folder and paste this to get a starter project:
+
+Create a new Node.js project for an Omega agent team. Install @future-agi/omega-core, @future-agi/omega-sdk and @future-agi/omega-memory from npm (never install anything from the @omega scope). Use github.com/future-agi/omega as the reference, especially examples/cookbook/39-crash-safe-workflow and examples/cookbook/41-nightly-scheduled-agent. Build two agents that work together on [describe your chore]. Save their progress to disk so a restarted process picks up from its last saved step, and write a timestamped log of every step to a runs/ folder. Add a README with setup steps and a .env.example file. Plan first, then build, and keep the SonarQube checks passing.
+
+02 / Prizes
+Three prizes, one challenge
+
+There's one challenge, three cash prizes and two bonus prizes, plus a HomeView draw for everyone who stars Omega on GitHub. The cash prizes go to the best use of both tools, the best use of Tirion and the best use of Omega, and the best morning report and the best social media post win the bonuses.
+
+    Best use of Tirion
+
+    $1,000
+
+    In cash
+    Best use of both tools
+
+    $1,500
+
+    In cash
+    Best use of Omega
+
+    $1,000
+
+    In cash
+
+A pair of AirPods in their case
+
+Bonus
+Best Morning Report
+
+AirPods 5 for every team member
+
+Every night shift ends with a handover. Have your agents leave you a morning report of what they did, what they fixed and what needs your attention, and show it in your demo. The funniest, smartest or most useful one wins.
+
+Ideas for your report
+
+    +A Slack or Discord message waiting for you when you wake up
+    +A short email digest with links to every change
+    +A one-page dashboard of the night's work
+    +A short voice note read out by your agents
+    +A comic-strip recap of the night
+
+Tip: Keep it short and honest. A report that admits what went wrong beats one that only shows the wins.
+An Apple HomeView
+
+Bonus draw
+Star Omega, win a HomeView
+
+Star Omega on GitHub before submissions close and you're in the draw. One random registered participant who starred the repo wins an Apple HomeView.
+A dark grey Keychron mechanical keyboard with an orange escape key
+
+Bonus
+Best social media post
+
+A Keychron mechanical keyboard
+
+Share what you built on both X and LinkedIn, say it's for the Night Shift hackathon, and tag Sonar, Future AGI and WeMakeDevs in both posts. The best post wins a Keychron mechanical keyboard.
+
+To enter, add your X and LinkedIn post links when you submit your project. The posts have to go up before submissions close.
+
+X
+    @SonarSource
+    @FutureAGI_
+    @WeMakeDevs
+LinkedIn
+    Sonar
+    Future AGI
+    WeMakeDevs
+
+How to win
+
+To win any prize, your project has to use both tools. Build it with Tirion and run your agents on Omega. A project that only uses one of them can't win.
+
+Step 01
+Qualify
+
+Your project needs all of these to be judged:
+
+    It's built with Tirion, your repo is connected to SonarQube, and the quality gate passes on your main branch.
+    Your agents run on Omega and work on their own for at least 6 hours, with a log to show it.
+    It passes the pull-the-plug test: stop it in the middle of a job, start it again, and it carries on from where it stopped.
+    Your demo video is 3 minutes or less and shows all of the above.
+
+Step 02
+Get scored
+
+Finalists are scored out of 100 by Sonar, Future AGI and WeMakeDevs. The highest total wins Best use of both tools. Sonar picks Best use of Tirion from the Tirion scores, and Future AGI picks Best use of Omega from the Omega scores. The full scorecard is in the Judging section. See the scorecard.
+
+What winning projects do. Using both tools gets you in. The projects that win are the ones where the two tools work together:
+
+    GoodYou built it with Tirion and it runs on Omega.
+    BetterYour Omega agents also read SonarQube results, like failed checks or open issues, and act on them.
+    BestYour Omega agents hand every code change to Tirion, and nothing gets merged until SonarQube passes it. Tirion makes sure the code is right, and Omega makes sure the work keeps going.
+
+Tip: Tirion can run without a chat window using tirion --prompt, so your agents can call it like any other command. Recipe 52 in Omega's cookbook shows how to run a coding agent as a worker.
+
+Ideas to start from
+
+Every idea is built with Tirion and runs on Omega.
+
+    Tech debt night crew
+
+    Omega agents read your SonarQube issues each night, pick the safe ones and hand them to Tirion to fix, keeping the quality gate green.
+    Dependency night watch
+
+    An Omega agent spots outdated or vulnerable packages, Tirion updates them, and a pull request only opens when the checks pass.
+    Flaky test hunter
+
+    Omega agents rerun your tests overnight and find the ones that fail at random, then Tirion fixes them.
+    Issue triage desk
+
+    An Omega team labels new GitHub issues, spots duplicates and tries to reproduce bugs, and Tirion drafts fixes for the simple ones.
+    Overnight incident watcher
+
+    Omega agents watch your logs and write a short note on what went wrong, and Tirion drafts a fix, checked by SonarQube, for you to approve in the morning.
+    Docs drift fixer
+
+    After each merge, an Omega agent compares the code with the docs, and Tirion writes the updates wherever they no longer match.
+    Pull request babysitter
+
+    Omega agents watch open pull requests, and when a check fails, Tirion fixes the problem and pushes again.
+    Alert triage desk
+
+    Omega agents watch your overnight alerts and group the noisy ones, and Tirion drafts a fix or a runbook update that SonarQube checks.
+    Config drift checker
+
+    Omega agents compare your Kubernetes or Terraform config with what's actually running, and Tirion opens a pull request to fix the drift, checked by SonarQube.
+
+Prizes are shared within the team. Each team can win one of the three cash prizes, and any qualifying team can also win either bonus. If we can't ship a prize to your country, you get the cash value instead.
+
+03 / Get started
+How to get started
+
+Every link you need is on the Resources tab.
+
+    01
+    Install Tirion.
+
+    The easiest way is to download the desktop app from the Tirion site. If you prefer the terminal, run the command below on macOS or Linux, or use the PowerShell command on the Tirion site for Windows. Open Tirion and pick a model: use an API key, sign in with ChatGPT or GitHub Copilot, or run a free local model with Ollama.
+    curl -fsSL https://raw.githubusercontent.com/tirioncode/tirion/main/install.sh | sh
+    Download Tirion
+    02
+    Install Omega.
+
+    You need Node.js 22.18 or later. Install the CLI, connect a model with omega setup, then create a starter project with omega init. To use Omega as a library in your code, install the three packages in the last command.
+    npm i -g @future-agi/omega
+    omega setup
+    omega init my-night-shift
+    npm install @future-agi/omega-core @future-agi/omega-sdk @future-agi/omega-memory
+    Omega quickstart
+    Omega docs
+    03
+    Put your project on GitHub and connect SonarQube.
+
+    Create a public repo. Then sign up for SonarQube Cloud with your GitHub account (it's free for public projects) and import the repo.
+    Sign up for SonarQube Cloud
+    04
+    Build your crew.
+
+    Open Tirion in your project folder and describe the chore. Plan it with Tirion first, then build it. Commit as you go.
+    05
+    Start your night shift.
+
+    Run your agents and leave them alone for at least 6 hours. Save the log in a runs/ folder in your repo.
+    06
+    Try the pull-the-plug test.
+
+    Stop the program in the middle of a job, for example by closing the terminal window, then start it again. Your agents should pick up from their last saved step. Record this for your demo.
+    07
+    Submit.
+
+    Add your repo, SonarQube project link, demo video and feedback form on the WeMakeDevs project page, plus your X and LinkedIn post links if you're going for the social media prize, before Wednesday, December 23, 11:59 PM IST.
+
+04 / Judging
+The scorecard
+
+Finalists are scored out of 100 by Sonar, Future AGI and WeMakeDevs.
+
+How judging works
+
+    Stage 01
+    Every submission
+
+    Checked by WeMakeDevs for the basics: a public repo, a passing SonarQube quality gate, agents running on Omega, a 6-hour run log, the pull-the-plug test, a working demo video and the feedback form.
+
+    Stage 02
+    Shortlist
+
+    Put together by WeMakeDevs.
+
+    Stage 03
+    Finalists
+
+    Scored out of 100 by Sonar, Future AGI and WeMakeDevs, using the criteria below. The highest total wins Best use of both tools, Sonar picks Best use of Tirion and Future AGI picks Best use of Omega. For the top finalists, the judges run the pull-the-plug test themselves.
+
+How projects are scored · 100 points
+
+    25points
+    How well you used Tirion and SonarQube
+
+    Judged by Sonar
+
+    Tirion is central to how the project was built, SonarQube issues are found and fixed where you can see it, and the quality gate passes on real code, not on a nearly empty repo.
+
+    25points
+    How well you used Omega
+
+    Judged by Future AGI
+
+    Agents with clear roles that hand work to each other, progress saved properly with no finished work repeated after a restart, and a long unattended run with a readable log.
+
+    20points
+    How well the two tools work together
+
+    Judged by Sonar and Future AGI
+
+    Good, Better or Best, as described in Prizes. The more your agents rely on Tirion and SonarQube to check their work, the more points you get.
+
+    20points
+    Would a real team leave this running?
+
+    Judged by WeMakeDevs
+
+    The chore is a real one, and the work your agents do can be trusted.
+
+    10points
+    Demo video
+
+    Judged by WeMakeDevs
+
+    Clear in 3 minutes or less, showing both tools and the pull-the-plug test.
+
+Tie-break: If two projects have the same total, the one with the higher "work together" score wins.
+
+Best Morning Report bonus: Judged separately by WeMakeDevs. We look for a report that's clear, useful, honest about what went wrong and fun to read. WeMakeDevs also picks the Best social media post.
+
+05 / Sponsors
+Meet the sponsors
+
+This hackathon is sponsored by Sonar and Future AGI.
+
+TirionbySonar
+
+Tirion is a free coding agent from Sonar for your desktop and terminal, on macOS, Linux and Windows. Bring your own models from 31 providers, or run local ones, and mix them in one session. Code quality and security checks are built into the agent loop, and it can verify its work with SonarQube, so AI-written code holds up. Your agent, your models, your rules.
+
+    Works with 31 model providers
+    Local models with Ollama or LM Studio
+    SonarQube checks built in
+    Desktop and terminal apps
+    10 to 33% lower cost per attempt (Sonar's figures)
+    Free while in beta
+
+OmegabyFuture AGI
+
+Omega is an open-source framework for teams of AI agents that keep running for hours or days. Agents can hand work to each other, remember what they have done, run on a schedule and pick up after a crash without repeating finished steps. It's Apache-2.0 licensed and works with TypeScript and Python.
+
+    Open source (Apache-2.0)
+    Agent teams
+    Survives crashes
+    Runs on a schedule
+    TypeScript and Python
+
+06 / FAQ
+Got questions?
+When is the hackathon?
+
+Who can take part?
+
+Can I build on my own?
+
+Do I need to know Tirion or Omega already?
+
+Do I have to use both Tirion and Omega?
+
+How are the winners picked?
+
+Is it free?
+
+What does "run on their own for 6 hours" mean?
+
+What is the pull-the-plug test?
+
+Can I use other AI coding tools?
+
+Can I use code from my job?
+
+Does my project have to work on a real codebase?
+
+What are the prizes?
+
+Where do I register?
+
+Where can I get help?
+
+WeMakeDevs Logo
+
+Helping great developer tools reach the builders who will shape the future.
+
+Keep in touch
+Developers
+Hackathons
+Meetups
+Scholarships
+Event Calendar
+Feedback
+Businesses
+Partners
+Contact Us
+Company
+Blog
+Reports
+Case Studies
+Careers
+Code of Conduct
+Privacy Policy
+Terms of Service
+© 2026 WeMakeDevs. All rights reserved.
+Cookie preferences
+llms.txt
+Night Shift: Build AI agents that work while you sleep | WeMakeDevs
+
+--- pasted ---
+
+
+.  are these done these were the rules
+
+===== Claude Code · 2026-12-20 08:59 =====
+
+No, not all of them. To be judged at all, we need these:
+
+| Requirement | Status | What's missing |
+| --- | --- | --- |
+| Built with Tirion, runs on Omega | Done | |
+| Public repo, MIT licence, README | Partly | README needs setup steps and a proper explanation |
+| SonarQube gate passing on `main` | Done | |
+| Started during the hackathon | Done | |
+| 6-hour run on its own, with a log | **Not safely** | We have a 6h44m log, but the Mac was used during it. Redo tonight |
+| Pull-the-plug test | **Not yet shown** | Built and passed only with a stand-in model. Needs a real, recorded run |
+| Demo video, 3 minutes or less | **Not done** | We only have raw screen recordings |
+| Feedback form | **Not done** | You fill it in; I can draft it |
+| Submit on WeMakeDevs | **Not done** | By Wednesday 23:59 |
+
+**For the score**
+
+- **Tirion and SonarQube (25):** in good shape. Tirion wrote the product code, and the fixes are logged.
+- **Omega (25):** mostly there. It has agent roles, saved progress and a long run log.
+- **Both together (20):** **weak, at the "Good" level.** Our agents read the SonarQube result only for the report and don't act on it. "Best" needs: Tirion writes a port, SonarQube checks it, problems go back to Tirion, and nothing is merged until it passes.
+- **Would a team use it (20):** weak so far, with only one small library, where Rust came out slower.
+- **Video (10):** not started.
+- **Morning report bonus:** we have a report. Sending it to Slack or Discord would make it stronger.
+
+**Optional extras:** star Omega on GitHub (HomeView draw), and post on X and LinkedIn with the three tags (keyboard prize).
+
+The SonarQube loop is the thing to build next, because it decides the 20 "together" points and breaks ties. It needs the public repo for the Rust ports.
+
+Do you approve creating a **public** GitHub repo, `satwash/moonrust-targets`, holding the Rust ports and the `vercel/ms` source they are built from, with its MIT licence notice?
+
+===== Owner · 2026-12-20 09:00 =====
+
+score in table format and current status as per it
+
+===== Claude Code · 2026-12-20 09:00 =====
+
+These numbers are my own rough guess, not anything the judges have said. As it stands today we **wouldn't be judged at all**, because the video, the recorded pull-the-plug test, the feedback form and the submission are missing.
+
+| Criterion | Max | My guess now | Current status | With the plan finished |
+| --- | --- | --- | --- | --- |
+| Tirion and SonarQube | 25 | 18 | Tirion wrote the product code; issues found and fixed, gate passing | 21 |
+| Omega | 25 | 16 | Agent roles, saved progress, 6h44m log; restart not yet shown with a real model | 20 |
+| Both tools together | 20 | 7 | "Good" level only: agents don't act on SonarQube results | 16 |
+| Would a team use it | 20 | 7 | One small library, and Rust came out slower | 12 |
+| Demo video | 10 | 0 | Not made | 8 |
+| **Total** | **100** | **48** | | **77** |
+
+The biggest gain is **both tools together** (about +9), from the SonarQube loop on the ports. Next is the video (+8), which also has to exist for us to be judged.
+
+The "with the plan finished" column assumes the SonarQube loop, a second target and the video are all done by Wednesday. The loop still waits on your yes to the public `satwash/moonrust-targets` repo.
+
+===== Owner · 2026-12-20 09:01 =====
+
+ok did you committed and pushed?
