@@ -1,0 +1,64 @@
+import { parse } from '../../../ts/ms/src/index.ts';
+
+export interface Summary {
+  /** Sum of the durations, in milliseconds. */
+  total: number;
+  /** Lines that are not blank and do not end in a duration. */
+  unparsed: number;
+  /** Longest duration in milliseconds, or null when no line has one. */
+  longest: number | null;
+}
+
+/** `parse` throws on a string longer than this. */
+const MAX_LENGTH = 100;
+
+/**
+ * Summarize a log whose lines each end in a duration, such as `30s`, `1.5h` or
+ * `2 days`. Lines end in LF or CRLF, words are separated by spaces or tabs, and
+ * blank lines are skipped.
+ */
+export function summarize(log: string): Summary {
+  let total = 0;
+  let unparsed = 0;
+  let longest: number | null = null;
+
+  for (const line of log.split('\n')) {
+    const duration = lineDuration(line);
+    if (duration === null) continue;
+    if (Number.isNaN(duration)) {
+      unparsed += 1;
+      continue;
+    }
+    total += duration;
+    if (longest === null || duration > longest) longest = duration;
+  }
+
+  return { total, unparsed, longest };
+}
+
+/** The duration a line ends in: null for a blank line, NaN for none. */
+function lineDuration(line: string): number | null {
+  // Loops, not a `\s+$` regex, which is quadratic on a long run of spaces.
+  let end = line.length;
+  while (end > 0 && (isGap(line[end - 1]) || line[end - 1] === '\r')) end--;
+  if (end === 0) return null;
+
+  // The last word: `30s`.
+  let start = end;
+  while (start > 0 && !isGap(line[start - 1])) start--;
+  const last = parseDuration(line.slice(start, end));
+  if (!Number.isNaN(last) || start === 0) return last;
+
+  // The last two words: `2 days`.
+  while (start > 0 && isGap(line[start - 1])) start--;
+  while (start > 0 && !isGap(line[start - 1])) start--;
+  return parseDuration(line.slice(start, end));
+}
+
+function parseDuration(text: string): number {
+  return text.length > MAX_LENGTH ? NaN : parse(text);
+}
+
+function isGap(char: string | undefined): boolean {
+  return char === ' ' || char === '\t';
+}

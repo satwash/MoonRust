@@ -1,0 +1,125 @@
+// Times `summarize` in TypeScript (before) and through the napi bridge to Rust
+// (after). Build the module first; see README.md.
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import os from 'node:os';
+import { type Summary, summarize as before } from './src/report.ts';
+
+const after: (log: string) => Summary = createRequire(import.meta.url)(
+  './rust/report-rs/index.cjs',
+).summarize;
+
+const SEED = 20261220;
+const SIZES = [100, 10_000, 1_000_000];
+const RUNS = 15;
+const WARMUP_CALLS = 5;
+const WARMUP_MS = 1000;
+/** A run repeats the call until it lasts about this long; it reports ms per call. */
+const RUN_MS = 100;
+
+/** A log of `lines` ASCII lines, the same on every machine and run. */
+function generate(lines: number): string {
+  // mulberry32
+  let state = SEED;
+  const next = (bound: number): number => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return Math.floor((((t ^ (t >>> 14)) >>> 0) / 2 ** 32) * bound);
+  };
+  const pick = (values: readonly string[]): string => values[next(values.length)]!;
+  const methods = ['GET', 'POST', 'PUT', 'DELETE'];
+  const paths = ['/api/users', '/api/orders', '/health', '/login', '/static/app.js'];
+  const units = ['ms', 'ms', 'ms', 's', 's', 'm', 'h', ' secs', ' minutes', ' days', 'w'];
+  const junk = ['done', 'timeout', 'n/a', '1h30m'];
+
+  const out: string[] = [];
+  for (let i = 0; i < lines; i++) {
+    const kind = next(100);
+    if (kind === 0) {
+      out.push('');
+      continue;
+    }
+    const duration =
+      kind < 4 ? pick(junk) : `${next(500)}${next(4) === 0 ? `.${next(10)}` : ''}${pick(units)}`;
+    out.push(`${pick(methods)} ${pick(paths)} ${200 + next(5)} ${duration}`);
+  }
+  return out.join('\n');
+}
+
+interface Timing {
+  median: number;
+  min: number;
+  max: number;
+  calls: number;
+}
+
+let sink = 0;
+
+/** Milliseconds for `calls` calls, everything the call costs included. */
+function measure(run: (log: string) => Summary, log: string, calls: number): number {
+  const start = performance.now();
+  for (let i = 0; i < calls; i++) sink += run(log).unparsed;
+  return performance.now() - start;
+}
+
+function time(run: (log: string) => Summary, log: string): Timing {
+  let warmed = 0;
+  let spent = 0;
+  while (warmed < WARMUP_CALLS || spent < WARMUP_MS) {
+    spent += measure(run, log, 1);
+    warmed++;
+  }
+  const calls = Math.max(1, Math.round(RUN_MS / (spent / warmed)));
+  const runs = Array.from({ length: RUNS }, () => measure(run, log, calls) / calls).sort(
+    (a, b) => a - b,
+  );
+  return { median: runs[(RUNS - 1) / 2]!, min: runs[0]!, max: runs[RUNS - 1]!, calls };
+}
+
+const ms = (value: number): string => value.toPrecision(4);
+const cell = (t: Timing): string => `${ms(t.median)} (${ms(t.min)}–${ms(t.max)})`;
+const command = (name: string): string => execFileSync(name, ['--version']).toString().trim();
+const load = (): string =>
+  os
+    .loadavg()
+    .map((n) => n.toFixed(2))
+    .join(', ');
+
+console.log(`Node ${process.version} (V8 ${process.versions.v8})`);
+console.log(command('rust-anything'));
+console.log(command('rustc'));
+console.log(
+  `${os.cpus()[0]!.model}, ${os.cpus().length} CPUs, ${Math.round(os.totalmem() / 2 ** 30)} GiB, ` +
+    `${os.type()} ${os.release()} ${os.arch()}`,
+);
+console.log(`Load average at start: ${load()}`);
+console.log(`Seed ${SEED}; ${RUNS} runs per cell after warm-up; ms per call: median (min–max)`);
+console.log('');
+
+const rows: string[] = [];
+const notes: string[] = [];
+for (const lines of SIZES) {
+  const log = generate(lines);
+  const expected = before(log);
+  // Strict: every number must be the same, to the sign of zero.
+  assert.deepStrictEqual(after(log), expected);
+  const js = time(before, log);
+  const rust = time(after, log);
+  rows.push(
+    `| ${lines.toLocaleString('en-US')} | ${cell(js)} | ${cell(rust)} | ${(js.median / rust.median).toFixed(2)}x |`,
+  );
+  notes.push(
+    `${lines.toLocaleString('en-US')} lines: ${log.length} characters, identical results ` +
+      `${JSON.stringify(expected)}; calls per run: ${js.calls} before, ${rust.calls} after`,
+  );
+}
+
+console.log('| lines | ms before (TypeScript) | ms after (Rust) | speed-up |');
+console.log('| ---: | ---: | ---: | ---: |');
+for (const row of rows) console.log(row);
+console.log('');
+for (const note of notes) console.log(note);
+console.log(`Load average at end: ${load()}`);
+assert.ok(sink >= 0);

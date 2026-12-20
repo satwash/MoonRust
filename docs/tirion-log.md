@@ -20,6 +20,7 @@ Every Tirion session that writes product code is logged here: date, session id, 
 | 2026-12-19 20:35-20:38 | `build-08` (`sess_4f3e2f0d149227d7`), `claude-sonnet-5-5` | `prompts/build/08-proof-preflight-nightshift.md` | none | 3m 18s, 16 tool calls. Claude allowance used up (reset 23:10) | no |
 | 2026-12-19 23:11-23:25 | `build-08` resumed, same session | same | `proof.ts`, `preflight.ts`, `pack.ts`, `nightshift.sh`, report, tests (19 files) | 13m 49s, 27 tool calls. Proof, preflight, one-command night, "worth it" column. Ended `incomplete` only on the sandbox `ps` tests. Claude's rerun: typecheck passes, 417/417. `nightshift` tested with fakes only | no |
 | 2026-12-20 06:43-06:49 | `build-09-after-night` (`sess_f93065021017a7ff`), `claude-sonnet-5-5` | `prompts/build/09-after-night.md` | reporter, facts, morning report, `proof.ts`, `preflight.ts`, tests (9 files) | 5m 04s, 22 tool calls. Fixes from the first full night: S8786, Reporter's false porting time, proof listing only the last input. 424/424 tests outside the sandbox | yes |
+| 2026-12-20 09:25-09:30 | `build-10-demo-app` (`sess_839c71253334e4f7`), `claude-sonnet-5-5` | `prompts/build/10-demo-app.md` | targets repo `demo/log-report/` (app, tests, Rust port, benchmark; 11 files) | 5m 14s, 39 tool calls. 867/867 cases, gate passed, 1.5x to 1.6x faster | no |
 
 Test runs on 2026-12-19 used a fake local model server to check session behaviour. They produced no product code.
 

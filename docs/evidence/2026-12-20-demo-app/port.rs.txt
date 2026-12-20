@@ -1,0 +1,165 @@
+//! The Rust port of `src/report.ts`, with the `parse` it calls from
+//! `ts/ms/src/index.ts`. One call takes the whole log.
+
+#![forbid(unsafe_code)]
+
+use std::borrow::Cow;
+
+use serde_json::{Value, json};
+
+const S: f64 = 1000.0;
+const M: f64 = S * 60.0;
+const H: f64 = M * 60.0;
+const D: f64 = H * 24.0;
+const W: f64 = D * 7.0;
+const Y: f64 = D * 365.25;
+const MO: f64 = Y / 12.0;
+
+/// `parse` takes a string of at most this many UTF-16 units.
+const MAX_LENGTH: usize = 100;
+
+/// The longest unit name, `milliseconds`.
+const MAX_UNIT: usize = 12;
+
+/// Port of `summarize` (`src/report.ts:20`).
+///
+/// `log` is a `Value` rather than a `String` because a JS string may hold a lone
+/// surrogate, which arrives as `{"$utf16": [...]}`.
+pub fn summarize(log: Value) -> Result<Value, String> {
+    let log = text(&log)?;
+    let mut total = 0.0;
+    let mut unparsed = 0.0;
+    let mut longest: Option<f64> = None;
+
+    for line in log.split('\n') {
+        match line_duration(line) {
+            None => {}
+            Some(None) => unparsed += 1.0,
+            Some(Some(duration)) => {
+                total += duration;
+                if longest.is_none_or(|longest| duration > longest) {
+                    longest = Some(duration);
+                }
+            }
+        }
+    }
+
+    Ok(json!({
+        "total": crate::js::number(total),
+        "unparsed": crate::js::number(unparsed),
+        "longest": longest.map_or(Value::Null, crate::js::number),
+    }))
+}
+
+/// The argument as text. A lone surrogate becomes U+FFFD, which changes no
+/// result: neither can be part of a duration, and both are one UTF-16 unit.
+fn text(log: &Value) -> Result<Cow<'_, str>, String> {
+    match log {
+        Value::String(s) => Ok(Cow::Borrowed(s)),
+        Value::Object(o) if o.len() == 1 => o
+            .get("$utf16")
+            .and_then(Value::as_array)
+            .map(|units| {
+                let units: Vec<u16> = units
+                    .iter()
+                    .map(|unit| unit.as_u64().unwrap_or(0) as u16)
+                    .collect();
+                Cow::Owned(String::from_utf16_lossy(&units))
+            })
+            .ok_or_else(not_a_string),
+        _ => Err(not_a_string()),
+    }
+}
+
+fn not_a_string() -> String {
+    "TypeError: log.split is not a function".to_string()
+}
+
+/// The duration a line ends in: `None` for a blank line, `Some(None)` for none.
+fn line_duration(line: &str) -> Option<Option<f64>> {
+    let line = line.trim_end_matches([' ', '\t', '\r']);
+    if line.is_empty() {
+        return None;
+    }
+
+    // The last word: `30s`. Gaps are ASCII, so every index is a char boundary.
+    let bytes = line.as_bytes();
+    let start = bytes.iter().rposition(is_gap).map_or(0, |gap| gap + 1);
+    let last = parse_duration(&line[start..]);
+    if last.is_some() || start == 0 {
+        return Some(last);
+    }
+
+    // The last two words: `2 days`.
+    let end = bytes[..start].iter().rposition(|b| !is_gap(b));
+    let start = end.map_or(0, |end| {
+        bytes[..end]
+            .iter()
+            .rposition(is_gap)
+            .map_or(0, |gap| gap + 1)
+    });
+    Some(parse_duration(&line[start..]))
+}
+
+fn is_gap(byte: &u8) -> bool {
+    matches!(byte, b' ' | b'\t')
+}
+
+fn parse_duration(text: &str) -> Option<f64> {
+    // A string has at most as many UTF-16 units as bytes, so only a long one
+    // needs counting.
+    if text.len() > MAX_LENGTH && text.encode_utf16().count() > MAX_LENGTH {
+        return None;
+    }
+    parse_ms(text)
+}
+
+/// Port of `parse` (`ts/ms/src/index.ts`), after the logic of
+/// `ts/ms/rust/index-rs/src/port.rs`; `None` where it returns `NaN`.
+fn parse_ms(text: &str) -> Option<f64> {
+    let bytes = text.as_bytes();
+    let digits = |from: usize| {
+        bytes[from..]
+            .iter()
+            .take_while(|byte| byte.is_ascii_digit())
+            .count()
+    };
+
+    // `-?\d*\.?\d+`
+    let mut end = usize::from(bytes.first() == Some(&b'-'));
+    let whole = digits(end);
+    end += whole;
+    if bytes.get(end) == Some(&b'.') {
+        let fraction = digits(end + 1);
+        if fraction == 0 {
+            return None;
+        }
+        end += 1 + fraction;
+    } else if whole == 0 {
+        return None;
+    }
+    let value: f64 = text[..end].parse().ok()?;
+
+    // ` *(unit)?$`
+    let unit = text[end..].trim_start_matches(' ');
+    Some(value * multiplier(unit)?)
+}
+
+/// Milliseconds in one `unit`, in any ASCII case.
+fn multiplier(unit: &str) -> Option<f64> {
+    let mut lower = [0; MAX_UNIT];
+    let lower = lower.get_mut(..unit.len())?;
+    lower.copy_from_slice(unit.as_bytes());
+    lower.make_ascii_lowercase();
+    Some(match &*lower {
+        b"years" | b"year" | b"yrs" | b"yr" | b"y" => Y,
+        b"months" | b"month" | b"mo" => MO,
+        b"weeks" | b"week" | b"w" => W,
+        b"days" | b"day" | b"d" => D,
+        b"hours" | b"hour" | b"hrs" | b"hr" | b"h" => H,
+        b"minutes" | b"minute" | b"mins" | b"min" | b"m" => M,
+        b"seconds" | b"second" | b"secs" | b"sec" | b"s" => S,
+        b"" | b"milliseconds" | b"millisecond" | b"msecs" | b"msec" | b"ms" => 1.0,
+        _ => return None,
+    })
+}
