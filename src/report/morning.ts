@@ -88,6 +88,16 @@ function restarts(facts: NightFacts, ledger: LedgerEntry[], maxAttempts: number)
   return [head, key, ...tables];
 }
 
+/** The same values the Reporter is given; one the ledger does not hold has no line. */
+function timeLines({ times }: NightFacts): string[] {
+  const named: [string, string | undefined][] = [
+    ["Night length", times.nightLength],
+    ["Time spent porting", times.timeSpentPorting],
+    ["Time spent fuzzing", times.timeSpentFuzzing],
+  ];
+  return named.flatMap(([name, value]) => (value === undefined ? [] : [`- ${name}: ${value}`]));
+}
+
 const ENDINGS: Record<string, string> = {
   deadline: "It ran until the fill deadline.",
   stop: "It was ended by the STOP file.",
@@ -123,17 +133,20 @@ export function renderReport(facts: NightFacts, ledger: LedgerEntry[], maxAttemp
     return ["", `### ${unit.unit}`, "", "```mermaid", graph.trimEnd(), "```"];
   });
   const section = (title: string, lines: string[]): string[] => ["", `## ${title}`, "", ...lines];
+  const times = timeLines(facts);
   return [
     `# Morning report, night ${facts.night}`,
     "",
     ...summaryLines(ledger),
     ...section("Units", [...unitTable(facts), "", ...reasons(facts)]),
     ...section("Speed", speedTable(facts)),
+    ...(times.length > 0 ? section("Time", times) : []),
     ...(proof.length > 0 ? section("Proof", proof) : []),
     ...section("Filling the night", fillLines(facts)),
     ...section("Shift Lead", shiftLeadNotes(facts, ledger)),
     ...section("Model calls", [
       `Porter model requests: ${facts.porterModelRequests}. Watchman model calls: ${facts.watchmanModelCalls}.`,
+      "Both count the whole night; the Reporter's own call is a watchman call.",
     ]),
     "",
     "## Workflow",

@@ -4,7 +4,7 @@ import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { functionModel, type ScriptedModel } from "@future-agi/omega-core/testing";
 import { describe, expect, it } from "vitest";
-import { summaryProblem } from "../src/agents/reporter.ts";
+import { reporterFacts, summaryProblem } from "../src/agents/reporter.ts";
 import { parseDecision } from "../src/agents/shiftLead.ts";
 import { liveWatchman } from "../src/agents/watchman.ts";
 import { nightFacts } from "../src/report/facts.ts";
@@ -161,6 +161,19 @@ describe("call cap", () => {
 });
 
 describe("Reporter and morning report", () => {
+  it("is given the watchman count that the report shows, and times by name", async () => {
+    const made = shiftProject();
+    const model = watchman(retry);
+    await made.run({}, model);
+    // The Shift Lead's call and the Reporter's own.
+    const facts = JSON.stringify(asked(model, "reporter")[0]?.messages).replaceAll("\\", "");
+    expect(facts.match(/"watchmanModelCalls":\d+/g)).toEqual(['"watchmanModelCalls":2']);
+    expect(facts).toContain('"timeSpentPorting":');
+    expect(facts).not.toContain('"hours"');
+    expect(report(made)).toContain("Watchman model calls: 2.");
+    expect(report(made)).toMatch(/- Time spent porting: \d/);
+  });
+
   it("asks once, and shows the summary, the speed and the graph", async () => {
     const made = shiftProject([passing]);
     const model = watchman(park, "1 unit passed, with 2 of 2 cases.");
@@ -191,7 +204,7 @@ describe("Reporter and morning report", () => {
   });
 
   it("rejects invented numbers in words, and long summaries", () => {
-    const facts = nightFacts(NIGHT, [], ["ms"]);
+    const facts = reporterFacts(nightFacts(NIGHT, [], ["ms"]));
     expect(summaryProblem(`Night ${NIGHT}: 1 unit, ms, not finished.`, facts)).toBeUndefined();
     expect(summaryProblem("Twelve units passed.", facts)).toContain("12");
     expect(summaryProblem("word ".repeat(121), facts)).toBe("it is too long");

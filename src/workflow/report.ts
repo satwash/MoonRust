@@ -3,12 +3,12 @@
 import { OmegaRuntime, ProviderRegistry, ToolRegistry } from "@future-agi/omega-core";
 import { agentStep, defineWorkflow, inputStep, tool, toolStep } from "@future-agi/omega-core/framework";
 import { AgentWorkflowRunner } from "@future-agi/omega-core/workflow";
-import { REPORTER_STEP, reporterAgent, reporterModel } from "../agents/reporter.ts";
+import { REPORTER_STEP, reporterAgent, reporterFacts, reporterModel } from "../agents/reporter.ts";
 import type { Watchmen } from "../agents/watchman.ts";
 import { reportFacts, writeMorningReport, type ReportSource } from "../report/morning.ts";
 
 export async function runReport(source: ReportSource, watchmen: Watchmen): Promise<void> {
-  const facts = reportFacts(source);
+  const facts = reporterFacts(reportFacts(source));
   const tools = new ToolRegistry();
   const register = (name: string, run: () => Record<string, string>): void => {
     tools.register(

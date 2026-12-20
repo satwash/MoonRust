@@ -1,5 +1,6 @@
 // What a night's ledger says, as data. The morning report and the Reporter get their numbers from here.
 import { CALL_STATUS } from "../agents/watchman.ts";
+import { duration } from "../show/text.ts";
 import type { LedgerEntry } from "../state/ledger.ts";
 
 export interface SpeedRow {
@@ -45,8 +46,19 @@ export interface FillFacts {
   ended?: string | undefined;
 }
 
+/** How long things took, from the ledger. A value the ledger does not hold is absent. */
+export interface NightTimes {
+  /** From the first shift start to the last line of the night's work. */
+  nightLength?: string | undefined;
+  /** The Porter's runs, added up. */
+  timeSpentPorting?: string | undefined;
+  /** The fuzz batches, added up. */
+  timeSpentFuzzing?: string | undefined;
+}
+
 export interface NightFacts {
   night: string;
+  times: NightTimes;
   /** Absent when the fill did not run. */
   fill?: FillFacts | undefined;
   units: UnitFacts[];
@@ -54,6 +66,7 @@ export interface NightFacts {
   /** Times the watchdog started the shift again. */
   restarts: number;
   porterModelRequests: number;
+  /** Calls in the ledger so far, the whole night. */
   watchmanModelCalls: number;
 }
 
@@ -144,10 +157,40 @@ function fixesPassed(lines: LedgerEntry[]): number {
   return fixes;
 }
 
+/** The lines about the work itself, not about watching or reporting it. */
+const workLines = (ledger: LedgerEntry[]): LedgerEntry[] =>
+  ledger.filter((entry) => entry.unit !== "_report" && entry.unit !== "_watchdog");
+
+/** The sum of `data.seconds`, one per group. Absent when there is no group, or one has no time: no partial sum. */
+function totalSeconds(lines: LedgerEntry[], group: (entry: LedgerEntry) => string): number | undefined {
+  const times = new Map<string, unknown>();
+  for (const entry of lines) times.set(group(entry), dataOf(entry)["seconds"] ?? times.get(group(entry)));
+  const values = [...times.values()];
+  if (values.length === 0 || !values.every((value) => typeof value === "number")) return undefined;
+  return values.reduce<number>((sum, value) => sum + (value as number), 0);
+}
+
+function nightTimes(ledger: LedgerEntry[]): NightTimes {
+  const start = ledger.find((entry) => entry.step === "shift-start");
+  const last = workLines(ledger).at(-1);
+  const length = start && last ? (Date.parse(last.ts) - Date.parse(start.ts)) / 1000 : undefined;
+  // Every call of the Porter is its own line; a fuzz batch is a start line and a result line.
+  const porting = totalSeconds(
+    ledger.filter((entry) => isPortStep(entry.step)),
+    (entry) => `${entry.unit} ${entry.step} ${entry.try}`,
+  );
+  const fuzzing = totalSeconds(
+    ledger.filter((entry) => entry.step === "fuzz"),
+    (entry) => `${entry.unit} ${entry.attempt}`,
+  );
+  const text = (seconds: number | undefined): string | undefined => (seconds === undefined ? undefined : duration(seconds));
+  return { nightLength: text(length), timeSpentPorting: text(porting), timeSpentFuzzing: text(fuzzing) };
+}
+
 function fillFacts(ledger: LedgerEntry[], units: UnitFacts[]): FillFacts | undefined {
   const start = ledger.find((entry) => entry.step === "fill");
   if (start === undefined) return undefined;
-  const work = ledger.filter((entry) => entry.unit !== "_report" && entry.unit !== "_watchdog");
+  const work = workLines(ledger);
   const seconds = (Date.parse(work.at(-1)?.ts ?? start.ts) - Date.parse(start.ts)) / 1000;
   const of = (unit: string): LedgerEntry[] => ledger.filter((entry) => entry.unit === unit);
   const total = (lines: LedgerEntry[], key: string): number =>
@@ -179,6 +222,7 @@ export function nightFacts(night: string, ledger: LedgerEntry[], configured: str
   const verdict = (start: string): number => units.filter((unit) => unit.verdict.startsWith(start)).length;
   return {
     night,
+    times: nightTimes(ledger),
     fill: fillFacts(ledger, units),
     units,
     counts: {

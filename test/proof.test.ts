@@ -105,11 +105,40 @@ describe("proof", () => {
     expect(touched.text()).toContain("✗ keyboard/mouse input at 03:00:00, during the night");
     expect(touched.proof().headline).toContain("touched at 03:00:00");
 
-    expect(night({ power: "battery" }).text()).toContain("✗ on battery at 22:58:00");
+    expect(night({ power: "battery" }).text()).toContain("✗ on battery from 22:58:00 until the end");
     const slept = night();
     put(slept.dir, "power.log", "x Sleep  Entering Sleep state\ny Assertions PreventUserIdleSystemSleep\n");
     expect(slept.text()).toContain("✗ 1 Sleep lines in power.log");
     expect(slept.proof().result).toBe("NIGHT FAILED");
+  });
+
+  it("lists every input and each battery span, as on a night that was touched often", () => {
+    const made = night({ without: ["heartbeat.jsonl"] });
+    // Minutes after the start. The last two heartbeats of an input place it a second apart.
+    const inputs = [0, 50, 55, 60, 62, 355];
+    const battery = (minute: number): boolean => (minute >= 70 && minute < 235) || minute >= 415;
+    for (let minute = 0; minute <= END - 2; minute += 5) {
+      const last = inputs.findLast((input) => input <= minute) ?? 0;
+      const hidIdleSeconds = (minute - last) * 60 + (minute % 10 === 0 ? 1 : 0);
+      const power = battery(minute) ? "battery" : "AC";
+      appendJsonl(join(made.dir, "heartbeat.jsonl"), { ts: at(minute), power, hidIdleSeconds });
+    }
+    const text = made.text();
+    expect(made.proof().result).toBe("NIGHT FAILED");
+    const listed = "23:47:59, 23:53:00, 23:57:59, 23:59:59, 04:52:59";
+    expect(text).toContain(`✗ keyboard/mouse input at ${listed}, during the night (times sampled from heartbeats)`);
+    expect(text).toContain("✗ on battery from 00:08:00 until 02:53:00, from 05:53:00 until the end");
+    expect(made.proof().headline).toContain("first touched at 23:47:59");
+  });
+
+  it("lists the first 5 input times and counts the rest", () => {
+    const made = night({ without: ["heartbeat.jsonl"] });
+    for (let minute = 0; minute <= 50; minute += 5) {
+      // From minute 15 on, someone types just before every heartbeat.
+      const hidIdleSeconds = minute < 15 ? minute * 60 : 0;
+      appendJsonl(join(made.dir, "heartbeat.jsonl"), { ts: at(minute), power: "AC", hidIdleSeconds });
+    }
+    expect(made.text()).toContain("input at 23:13:00, 23:18:00, 23:23:00, 23:28:00, 23:33:00 and 3 more, during");
   });
 
   it.each(["night.json", "finished.json", "heartbeat.jsonl", "ledger.jsonl", "shots.jsonl"])(
@@ -167,6 +196,35 @@ describe("proof", () => {
     expect(await sonarGate(root, answer(500) as typeof fetch)).toBeUndefined();
     expect(await sonarGate(root, async () => Promise.reject(new Error("offline")))).toBeUndefined();
     expect(asked[0]).toBe("https://sonarcloud.io/api/qualitygates/project_status?projectKey=a_b&branch=main");
+  });
+});
+
+describe("night times", () => {
+  const line = (unit: string, step: string, minute: number, data: unknown = {}, attempt = 1, tried = 1): LedgerEntry => ({
+    ts: at(minute), night: NIGHT, unit, step, attempt, try: tried, status: "done", data,
+  });
+  const ledger = [
+    line("_watchdog", "shift-start", 0),
+    line("ms", "port-1", 1, { seconds: 2.5 }),
+    line("ms", "port-1", 2, { seconds: 14.6 }, 1, 2),
+    line("ms", "fuzz", 3),
+    line("ms", "fuzz", 8, { seconds: 300 }, 1, 2),
+    line("_fill", "fill-end", 404),
+    line("_report", "reporter", 420),
+  ];
+
+  it("keeps the night, the porting and the fuzzing apart", () => {
+    expect(nightFacts(NIGHT, ledger, ["ms"]).times).toEqual({
+      nightLength: "6h44m",
+      timeSpentPorting: "17s",
+      timeSpentFuzzing: "5m00s",
+    });
+  });
+
+  it("leaves out what the ledger does not hold", () => {
+    expect(nightFacts(NIGHT, [], ["ms"]).times).toEqual({});
+    const cut = [...ledger, line("ms", "fuzz", 9, {}, 2), line("ms", "port-2", 10)];
+    expect(nightFacts(NIGHT, cut.slice(1), ["ms"]).times).toEqual({});
   });
 });
 

@@ -50,6 +50,17 @@ describe("preflight", () => {
     expect(existsSync(join(made.root, "opened"))).toBe(false);
   });
 
+  it.each([
+    ["0", " displaysleep         0 (display sleep prevented by caffeinate)", "✓ display sleep: never"],
+    ["10", "\tdisplaysleep\t10", "✗ display sleep: after 10 min (set Never)"],
+  ])("reads displaysleep %s from a whole `pmset -g`", (_, line, expected) => {
+    const made = mac();
+    const settings = ["System-wide power settings:", "Currently in use:", " sleep                1 (sleep prevented by powerd)", line, " disksleep            10"];
+    script(join(made.root, "bin"), "pmset", `[ "$2" = batt ] && exit 0\nprintf '%s\\n' ${settings.map((text) => `'${text}'`).join(" ")}`);
+    made.run(["--no-open"]);
+    expect(made.text()).toContain(expected);
+  });
+
   it("is not ready, and says why", () => {
     const made = mac({ display: 10, saver: "exit 1", tools: [] });
     put(made.root, "STOP");

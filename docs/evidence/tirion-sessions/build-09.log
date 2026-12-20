@@ -1,0 +1,59 @@
+start 06:43:55
+tirion: session sess_f93065021017a7ff
+tool: decl_search
+tool: decl_search
+tool: decl_search
+tool: decl_search
+tool: decl_search
+tool: shell, cat src/preflight.ts test/preflight.test.ts; cat src/report/facts.ts; cat src/agents/reporter.ts; cat src/report/morning.ts; git status --short
+tool: shell, cat src/proof.ts; ls test docs/evidence/2026-12-20-final-run
+tool: shell, sed -n 60,100p src/agents/reporter.ts; cat src/report/morning.ts
+tool: shell, cd docs/evidence/2026-12-20-final-run; cat MORNING_REPORT.md; wc -l ledger.jsonl heartbeat.jsonl; python3 -I - <<'E' import json,re,collections L=[json.loads(l) for l in open('ledger.jsonl')] seen=collections.Counter((e['unit'],e['step'],e['status']) for e in L) for k,v in seen.items(): print(k,v) for e in L[:14]: print(json.dumps(e)[:300]) for e in L[-5:]: print(json.dumps(e)[:400]) E head -3 heartbeat.jsonl; cat night.json finished.json
+tool: shell, cat test/proof.test.ts; cat test/helpers.ts | head -60; grep -n "nightFacts\|renderReport\|summaryProblem\|reporterModel\|watchmanModelCalls\|fill\.hours\|hours" test/*.ts; grep -rn "CALL_STATUS\|writeMorningReport\|REPORT_UNIT\|recordedSummary\|reporterModel\|\.hours\|watchmanModelCalls" src --include=*.ts
+tool: shell, cat src/workflow/report.ts; cat src/agents/watchman.ts; grep -n "reporter\|report" test/watchmen.test.ts test/shift.test.ts test/fill.test.ts | head -60; sed -n 180,215p test/watchmen.test.ts; grep -n '"fill\|"fuzz\|fill-end\|step: "port\|seconds\|appendLedger\|heartbeat' src/workflow/*.ts src/shift.ts | head -60 python3 -I - <<'E' import json H=[json.loads(l) for l in open('docs/evidence/2026-12-20-final-run/heartbeat.jsonl')] import datetime for h in H: t=datetime.datetime.fromisoformat(h['ts'].replace('Z','+00:00')).astimezone() last=t-datetime.timedelta(seconds=h['hidIdleSeconds']) print(t.strftime('%H:%M:%S'),h['power'],last.strftime('%H:%M:%S'),end='; ') E cat docs/evidence/2026-12-20-final-run/power.txt | head -30
+tool: shell, sed -n 40,60p src/workflow/fill.ts; sed -n 100,200p src/workflow/fill.ts; sed -n 340,365p src/workflow/fill.ts; grep -n "step\b.*port\|seconds\|status:\|note(" src/workflow/steps.ts src/workflow/unit.ts src/tools/porter*.ts 2>/dev/null | head -50; ls src src/workflow src/tools
+tool: shell, cat src/workflow/port.ts; sed -n 270,310p src/tools/porter.ts; sed -n 30,75p src/agents/watchman.ts; sed -n 1,75p test/watchmen.test.ts; sed -n 55,70p test/fill.test.ts
+tool: shell, cat src/show/text.ts | grep -n -A14 "function duration\|const duration\|clock"; sed -n 120,140p src/workflow/steps.ts; grep -n "reporterModel\|facts\|Watchman model calls" -n test/*.ts | head -20; grep -n "watchman\b\|Watchman" test/shift.test.ts test/watchmen.test.ts | head -20; sed -n 24,40p src/workflow/report.ts
+tool: shell, sed -n 140,182p test/watchmen.test.ts; sed -n 210,240p test/watchmen.test.ts
+tool: apply_patch, src/preflight.ts
+tool: shell, npm run typecheck && npm test 2>&1 | tail -60
+tool: shell, npm test 2>&1 | grep -E "^ (FAIL|×)|✗ keyboard|Received|Expected|Error:|Test Files|Tests " | head -50
+tool: apply_patch, test/proof.test.ts
+tool: shell, npm run typecheck && npx vitest run test/proof.test.ts test/preflight.test.ts test/watchmen.test.ts test/fill.test.ts test/shift.test.ts 2>&1 | tail -15
+permission: shell, denied once: the one-time approval expired before it could be used, so the request was denied; run it again to request permission; the permission was applied
+tool: shell, npx vitest run test/processes.test.ts test/watchdog.test.ts 2>&1 | tail -15
+tool: shell, npx vitest run test/processes.test.ts test/watchdog.test.ts 2>&1 | tail -15, denied: The run's permission mode refused running this command outside the OS sandbox: Auto's reviewer, which judges every run outside the sandbox, gave no Allow for this one: it was unavailable or reached no verdict. Run it again once the reviewer answers, or have the person run it. The command was not run.
+tool: shell, node --input-type=module -e ' const { buildProof } = await import("./src/proof.ts"); const { loadConfig } = await import("./src/config.ts"); const p = buildProof({ runsDir: "docs/evidence", night: "2026-12-20-final-run", config: loadConfig("moonrust.config.json"), sonar: "OK" }); const { nightFacts } = await import("./src/report/facts.ts"); const { readLedger } = await import("./src/state/ledger.ts"); console.log(p.headline); for (const c of p.checks) if (/keyboard|battery/.test(c.text)) console.log(c.mark, c.text); console.log(nightFacts("x", readLedger("docs/evidence", "2026-12-20-final-run"), ["ms"]).times); '; git status --short
+All three fixes are in, and `npm run typecheck` passes. The last full `npm test` had 419 passing and 5 failing: one was a wrong expected time in my own new test, and four were sandbox errors.
+
+After fixing my test, I reran the proof, preflight, watchmen, fill and shift files: 87 of 87 pass. I didn't rerun the full suite after that test-only change.
+
+**Still failing here:** three tests in `test/processes.test.ts` and one in `test/watchdog.test.ts`, all with `spawnSync /bin/ps EPERM`. I didn't edit those tests or the code that calls `ps`. My request to run them outside the sandbox was refused because the reviewer gave no verdict, so run `npx vitest run test/processes.test.ts test/watchdog.test.ts` in your own terminal to confirm them.
+
+**Changes**
+1. **`displaysleep` regex:** it now matches only spaces and tabs, so it can't run across lines. I added tests using fuller `pmset -g` output.
+2. **Reporter:**
+   - It now gets night length, porting time and fuzzing time as separate named values, and no other hours figure. A value the ledger doesn't fully hold is left out.
+   - Its watchman count includes its own call, so it matches "Model calls".
+   - The morning report has a new "Time" section with the same three values.
+3. **Proof:** run on last night's evidence, it now shows:
+   - input at 00:45:16, 00:50:31, 00:55:32, 00:57:31 and 05:50:27
+   - on battery from 01:05:33 until 03:50:57
+   - a headline saying "first touched at 00:45:16"
+
+   The pass and fail rules are unchanged.
+
+On that same ledger the three times come out as night 6h44m, porting 17s and fuzzing 6h44m.
+
+**Limits**
+- The summary check only confirms that each number appears somewhere in the facts, not that it's attached to the right thing. Clear names make a mix-up less likely but can't rule it out.
+- I couldn't run a Sonar scan here, so the `S8786` finding isn't confirmed closed.
+
+**Assumptions**
+- Input times within 2 seconds of each other count as one input, because heartbeats place the same keypress slightly differently.
+- Night length runs from the first shift start to the last line of real work, not counting the report itself.
+
+I haven't committed anything, and I didn't edit the evidence folder.
+tirion: Waiting for the memory pass to end; ctrl+c stops waiting and closes the session
+tirion: completed in 5m 04s, 22 tool calls, 3 incomplete, 9 files, claude-sonnet-5-5, 1,064,884 input and 22,005 output tokens, $0.77, session sess_f93065021017a7ff
+end 06:49:00 exit 0

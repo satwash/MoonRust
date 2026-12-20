@@ -3161,3 +3161,38 @@ The run completed, but the proof check says **NIGHT FAILED** as an untouched run
 The evidence is copied and the secrets scan is clean. Next I'll add a short README saying what this run does and doesn't prove, then commit and push.
 
 The README's status section is out of date (it still says no overnight run has happened), so I'll fix that too before committing.
+
+The CLAUDE.md status section still says no night has run, so I'm rewriting it, then committing and pushing.
+
+Pushed as `36e272c`. Now the remaining fixes: the Sonar finding and the faults this night exposed. I'll read the code so the Tirion prompt is precise.
+
+Good morning. The run worked, but **it doesn't count as the hands-off 6-hour run** we need to submit.
+
+**What worked**
+- It ran 6 h 44 m, finished by itself and never restarted.
+- `ms` passed all 1,193 cases and the quality gate.
+- It tried 77 million new random inputs with 0 mismatches.
+- The Rust version is still slower (0.26–0.33x speed), so the report says keep the original.
+
+**Why it doesn't count**
+- The keyboard or mouse was used around **00:45–00:57** and again at **05:50**.
+- The Mac was on **battery from 01:05 to 03:50**. The logs don't say why, so please check the charger and socket.
+- It started from the already-passing Rust code, not from empty stubs (we knew this going in).
+
+The evidence and these caveats are committed and pushed. Tirion is now fixing the one SonarQube issue and two faults in the reports: the summary claims porting took 6.74 hours, and the proof check lists only the last keyboard or mouse input. I'll check its work when it finishes.
+
+**Today**
+1. **Before 13:30, if you can:** record the pull-the-plug test. It can run on the smaller Gemini model, so it doesn't use the main model's 20 daily requests, which reset around 13:30.
+2. **Tonight:** the real run from empty stubs. Keep the charger in and don't touch the Mac until it ends. We haven't yet seen `ms` pass from empty stubs, so it may not on the first try.
+
+Tell me when you're ready for the pull-the-plug test and I'll give you the steps.
+
+Tirion made all three fixes. Its sandbox couldn't run four of the tests, so I'm running the full suite here and reading the diff.
+
+The diff looks right. I'll wait for the full test run before committing.
+
+Four tests failed outside the sandbox too, and the suite took 8 minutes, much longer than usual. I'll find out which tests and why before committing.
+
+The Mac is going to sleep between commands now that the night's `caffeinate` has ended, which stretches everything. I'll keep it awake while I test.
+
+All 424 tests pass in under a minute with the Mac awake, so the earlier failures came from sleep, not the code. Next I'll save Tirion's session log, commit, push and check SonarQube.

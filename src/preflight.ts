@@ -54,7 +54,7 @@ function installed(env: NodeJS.ProcessEnv, name: string): boolean {
 
 function settings(env: NodeJS.ProcessEnv): Result[] {
   const power = parsePower(output(env, "pmset", ["-g", "batt"]) ?? "");
-  const display = /^\s*displaysleep\s+(\d+)/m.exec(output(env, "pmset", ["-g"]) ?? "")?.[1];
+  const display = /^[ \t]*displaysleep[ \t]+(\d+)/m.exec(output(env, "pmset", ["-g"]) ?? "")?.[1];
   const saver = output(env, "defaults", ["-currentHost", "read", "com.apple.screensaver", "idleTime"])?.trim();
   const never = (value: string | undefined, unit: string): string => {
     if (value === undefined) return "MISSING (set it to Never once)";

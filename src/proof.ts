@@ -15,6 +15,9 @@ import { duplicates } from "./tools/plugVerdict.ts";
 const GAP_SECONDS = 600;
 /** Input this soon after the start is the owner starting the night. */
 const START_GRACE_SECONDS = 600;
+/** Heartbeats place the same input a moment apart: times closer than this are one input. */
+const SAME_INPUT_MS = 2000;
+const LISTED_INPUTS = 5;
 
 export type Mark = "ok" | "fail" | "missing" | "info";
 
@@ -145,26 +148,58 @@ function gaps({ start, end, beats, ledger }: Files): Check {
 
 interface Input {
   check: Check;
-  /** The last input, when it is known. */
+  /** The first input after the start grace period. */
+  first?: number;
+  /** The last input, when the night was untouched. */
   last?: number;
   untouched: boolean;
+}
+
+/** Each input once, oldest first. */
+function distinct(times: number[]): number[] {
+  const kept: number[] = [];
+  for (const time of times.toSorted((a, b) => a - b)) {
+    if (time - (kept.at(-1) ?? Number.NEGATIVE_INFINITY) > SAME_INPUT_MS) kept.push(time);
+  }
+  return kept;
 }
 
 function input({ start, beats }: Files): Input {
   const known = beats.filter((beat) => typeof beat.hidIdleSeconds === "number");
   const missing = { check: check("missing", "keyboard/mouse input: MISSING (hidIdleSeconds in the heartbeats)"), untouched: false };
   if (start === undefined || known.length === 0) return missing;
-  const last = Math.max(...known.map((beat) => Date.parse(beat.ts) - (beat.hidIdleSeconds as number) * 1000));
-  if (last > start + START_GRACE_SECONDS * 1000) {
-    return { check: check("fail", `keyboard/mouse input at ${at(last)}, during the night`), last, untouched: false };
+  const seen = known.map((beat) => Date.parse(beat.ts) - (beat.hidIdleSeconds as number) * 1000);
+  const during = distinct(seen.filter((time) => time > start + START_GRACE_SECONDS * 1000));
+  const [first] = during;
+  if (first !== undefined) {
+    const more = during.length > LISTED_INPUTS ? ` and ${during.length - LISTED_INPUTS} more` : "";
+    const listed = `${during.slice(0, LISTED_INPUTS).map(at).join(", ")}${more}`;
+    const text = `keyboard/mouse input at ${listed}, during the night (times sampled from heartbeats)`;
+    return { check: check("fail", text), first, untouched: false };
   }
+  const last = Math.max(...seen);
   if (known.length < beats.length) return missing;
   return { check: check("ok", `no keyboard/mouse input since ${at(last)}`), last, untouched: true };
 }
 
+/** Each stretch on battery: from its first sample until the next AC one. */
+function batterySpans(beats: Beat[]): string[] {
+  const spans: string[] = [];
+  let from: string | undefined;
+  for (const { ts, power: source } of beats) {
+    if (source === "battery") from ??= ts;
+    else if (source === "AC" && from !== undefined) {
+      spans.push(`from ${clock(from)} until ${clock(ts)}`);
+      from = undefined;
+    }
+  }
+  if (from !== undefined) spans.push(`from ${clock(from)} until the end`);
+  return spans;
+}
+
 function power({ beats }: Files): Check {
-  const battery = beats.find((beat) => beat.power === "battery");
-  if (battery) return check("fail", `on battery at ${clock(battery.ts)}`);
+  const spans = batterySpans(beats);
+  if (spans.length > 0) return check("fail", `on battery ${spans.join(", ")}`);
   if (beats.length === 0 || beats.some((beat) => beat.power !== "AC")) return check("missing", "AC power: MISSING");
   return check("ok", "on AC at every heartbeat");
 }
@@ -280,10 +315,11 @@ interface HeadlineParts {
 function headline({ night, files, touched, units, gate }: HeadlineParts): string {
   const { start, end, plugs } = files;
   const length = start === undefined || end === undefined ? "length MISSING" : duration((end - start) / 1000);
-  const since = touched.last === undefined ? "MISSING" : at(touched.last);
-  const attended = touched.untouched
-    ? [`${length} unattended`, `no input since ${since}`]
-    : [length, touched.check.mark === "fail" ? `touched at ${since}` : "input MISSING"];
+  const { first, last, untouched } = touched;
+  const attended =
+    untouched && last !== undefined
+      ? [`${length} unattended`, `no input since ${at(last)}`]
+      : [length, first === undefined ? "input MISSING" : `first touched at ${at(first)}`];
   const plugged = plugs.map((plug) => {
     const outcome = plug.pass === true ? "nothing redone" : "FAIL";
     return `⚡ plug ${clock(plug.ts)} -> back in ${plug.backSeconds ?? "MISSING"} s, ${outcome}`;

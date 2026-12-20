@@ -19,6 +19,9 @@ export const reporterAgent = agent({
     "You get the facts of one night of porting functions to Rust, taken from its ledger, as JSON.",
     `Write a plain summary of at most ${SUMMARY_WORDS} words for the person who reads it in the morning.`,
     "Use only numbers that are in the facts, written as they are there. Do not add, divide, round or estimate.",
+    "times.nightLength is the whole night. times.timeSpentPorting and times.timeSpentFuzzing are parts of it; never use one for another.",
+    "A time that is not in the facts is not known: say nothing about it.",
+    "watchmanModelCalls counts the whole night, your own call included.",
     "A speedup below 1 means the Rust version is slower. Do not claim more than the facts say.",
     "Reply with the summary only.",
   ].join("\n"),
@@ -44,8 +47,24 @@ function numbersIn(text: string): number[] {
   return [...digits, ...words];
 }
 
+/**
+ * What the Reporter is given. Its own call is logged after the facts are read, so it is added here: the count
+ * is then the report's "Model calls" one. That is the only watchman count it gets, and the only hours are
+ * those in `times`.
+ */
+export function reporterFacts({ units, fill, watchmanModelCalls, ...night }: NightFacts) {
+  return {
+    ...night,
+    units: units.map(({ watchmanModelCalls: _, ...unit }) => unit),
+    fill: fill && { ...fill, hours: undefined },
+    watchmanModelCalls: watchmanModelCalls + 1,
+  };
+}
+
+export type ReporterFacts = ReturnType<typeof reporterFacts>;
+
 /** Why the summary cannot be used; undefined when it can. */
-export function summaryProblem(summary: string, facts: NightFacts): string | undefined {
+export function summaryProblem(summary: string, facts: ReporterFacts): string | undefined {
   const count = summary.split(/\s+/).filter(Boolean).length;
   if (count === 0) return "it is empty";
   if (count > SUMMARY_WORDS) return "it is too long";
@@ -67,7 +86,7 @@ export function recordedSummary(ledger: LedgerEntry[]): Summary | undefined {
   return ledger.find((entry) => entry.unit === REPORT_UNIT && entry.step === REPORTER_STEP)?.data as Summary | undefined;
 }
 
-export function reporterModel(watchmen: Watchmen, facts: NightFacts): ModelProvider {
+export function reporterModel(watchmen: Watchmen, facts: ReporterFacts): ModelProvider {
   const { runsDir, night } = watchmen;
   return watchmanProvider(
     watchmen,
