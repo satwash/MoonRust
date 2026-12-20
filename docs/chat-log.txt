@@ -3122,3 +3122,42 @@ Yes. The run starts **as soon as session 08 is checked**, in about 10-15 minutes
 Once it's running, **don't touch the Mac for at least 7 hours**, and you don't need to reply to anything. I'll stop building for the night so the run is clean.
 
 All 417 tests pass outside the sandbox, so session 08 is good. Committing it, then preparing the run.
+
+**The run is armed and waiting for the charger.** A Terminal window is open saying so. Session 08 is committed and pushed (`06bc528`).
+
+**Plug in the charger now.** Within a few seconds the window changes to the four views (Omega, Tirion, watchmen, processes) and the night starts. Then:
+
+- Leave that window in front, so the screenshots show it.
+- **Don't touch the Mac for 7 hours.** You don't need to reply to anything.
+
+I'll check once that the first verification passes, then only watch. If the Claude allowance runs out, the run carries on: it uses only your Gemini key and this Mac.
+
+If you can't plug in, reply **"go on battery"**. I don't recommend it: if the battery runs out, the run is lost.
+
+SonarQube after session 08: gate OK, 89.2% new-code coverage, and one small finding in `preflight.ts`. The night run doesn't use that file, so I'll fix it after the run instead of building now. Still waiting for the charger (76%).
+
+===== Owner · 2026-12-19 23:55 =====
+
+running?
+
+===== Claude Code · 2026-12-19 23:55 =====
+
+**Yes, it's running.** The charger went in and the final run started at **23:55:23**. It's porting with the backup model and has already built and compared once. Screenshots and the text of the four views are being saved.
+
+- **Don't touch the Mac until about 07:00.** You don't need to reply.
+- **Power:** it shows "AC attached, not charging" at 75%. That's fine if the level holds. It's often macOS battery protection.
+- **Starting point:** it began from the already-passing code, not from empty files. Present it that way.
+
+I'll check once that `ms` passes its verification, then only watch. I stopped the temporary screenshot loop, since the real one has taken over.
+
+**`ms` passed verification at 23:55:48** (all 1,193 cases and the gate), and the night is now fuzzing. From here I only watch.
+
+Good night. The run should finish **around 07:00**; keep the charger in and the lid open, and don't touch the Mac until then. In the morning I'll save the logs, screenshots list and report into the repo, fix the one SonarQube finding and tell you the results.
+
+The night finished at 06:40 with reason "completed", after about 6 h 45 min, with 0 restarts. I'll read the report and check the logs before claiming anything more.
+
+The run completed, but the proof check says **NIGHT FAILED** as an untouched run, so I'm checking exactly why before saving anything.
+
+The evidence is copied and the secrets scan is clean. Next I'll add a short README saying what this run does and doesn't prove, then commit and push.
+
+The README's status section is out of date (it still says no overnight run has happened), so I'll fix that too before committing.

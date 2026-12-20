@@ -1,0 +1,6 @@
+MoonRust · waiting for a night · last night 2026-12-19-4: finished 20:34:29 (completed), ran 24m53s
+report reserve 15m00s · STOP file no · restarts 0
+── PROCESSES ──
+screenshots: MISSING
+watchdog  pid 94539  pgid 94535  00:01  node --env-file=~/Documents/POCs/MoonRust/.env src/watchdog.ts
+  └  pid 94545  pgid 94535  00:01  caffeinate -is node --env-file=~/Documents/POCs/MoonRust/.env src/w

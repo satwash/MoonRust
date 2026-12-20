@@ -1,0 +1,9 @@
+MoonRust night 2026-12-19-5 · started 23:55:25 · elapsed 5m03s / 7h00m · remaining 6h54m
+report reserve 15m00s · STOP file no · restarts 0
+── PROCESSES ──
+screenshots: 5, last 1m00s ago
+watchdog  pid 94539  pgid 94535  05:05  node --env-file=~/Documents/POCs/MoonRust/.env src/watchdog.ts
+  shift  pid 94568  pgid 94568  05:03  ~/Documents/POCs/.toolchain/node/bin/node ~/Documents/POCs/Moon
+    └  pid 5935  pgid 94568  00:00  ~/Documents/POCs/.toolchain/bin/rust-anything fuzz rust/index-rs -
+      └  pid 5941  pgid 5941  00:00  node --import=file://~/Documents/POCs/moonrust-targets/ts/ms/rust
+  └  pid 94545  pgid 94535  05:05  caffeinate -is node --env-file=~/Documents/POCs/MoonRust/.env src/w

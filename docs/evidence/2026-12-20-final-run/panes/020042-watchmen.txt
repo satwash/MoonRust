@@ -1,0 +1,16 @@
+MoonRust night 2026-12-19-5 · started 23:55:25 · elapsed 2h05m / 7h00m · remaining 4h54m
+report reserve 15m00s · STOP file no · restarts 0
+── WATCHMEN ──
+heartbeats: 26, last 0s ago
+01:45:39  gap 5m00s  power battery  idle 48m07s
+01:50:39  gap 5m00s  power battery  idle 53m07s
+01:55:40  gap 5m00s  power battery  idle 58m08s
+02:00:41  gap 5m00s  power battery  idle 1h03m
+watchmen notes: MISSING
+23:55:31 allow  read_slice
+23:55:32 allow  Glob
+23:55:33 allow  read_slice
+23:55:35 allow  Bash
+23:55:38 allow  Bash
+23:55:40 allow  Bash
+23:55:42 allow  Bash

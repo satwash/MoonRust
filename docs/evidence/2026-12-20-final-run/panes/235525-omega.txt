@@ -1,0 +1,30 @@
+MoonRust · waiting for a night · last night 2026-12-19-4: finished 20:34:29 (completed), ran 24m53s
+report reserve 15m00s · STOP file no · restarts 0
+── OMEGA spine ──
+unit     step       attempt  try  model                    status
+ms       bench-final 1        1    -                        done
+20:31:32 ms superstep.started
+20:31:32 ms step.started fuzz
+20:34:10 ms step.finished fuzz succeeded
+20:34:10 ms checkpointed
+20:34:10 ms superstep.started
+20:34:10 ms step.started final
+20:34:10 ms step.finished final succeeded
+20:34:10 ms checkpointed
+20:34:10 ms checkpointed
+20:34:10 ms finished
+20:34:10 ms started
+20:34:10 ms superstep.started
+20:34:10 ms step.started input
+20:34:10 ms step.finished input succeeded
+20:34:10 ms checkpointed
+20:34:10 ms superstep.started
+20:34:10 ms step.started bench-final
+20:34:28 ms step.finished bench-final succeeded
+20:34:28 ms checkpointed
+20:34:28 ms superstep.started
+20:34:28 ms step.started final
+20:34:28 ms step.finished final succeeded
+20:34:28 ms checkpointed
+20:34:28 ms checkpointed
+20:34:28 ms finished

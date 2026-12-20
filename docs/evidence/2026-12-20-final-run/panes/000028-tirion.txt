@@ -1,0 +1,22 @@
+MoonRust night 2026-12-19-5 · started 23:55:25 · elapsed 5m01s / 7h00m · remaining 6h54m
+report reserve 15m00s · STOP file no · restarts 0
+── TIRION porter ──
+following ms/porter-a1.log
+──── ms attempt 1 · porter-a1.log ────
+23:55:27 === try: time 2026-12-19T18:25:27.300Z, model gemini-3.6-flash, session porter-2026-12-19-5-m
+23:55:27 port.rs sha256 55f281c1c324ecc8ed3629b062fc7d1b3e5266015ce5b7f084004b207e681aa5
+23:55:28 tirion: session sess_c13dc618d44f2fa9
+23:55:29 tirion: failed after 1s, no tool calls, gemini-3.6-flash, 2,527 input and 1 output tokens, $0
+23:55:29 error: provider request failed: Google rejected request (RESOURCE_EXHAUSTED): You exceeded yo
+23:55:29   next: wait for Google's daily reset or ask Google for more quota, then continue it in the s
+23:55:29 === try: time 2026-12-19T18:25:29.890Z, model gemini-3.5-flash-lite, session porter-2026-12-1
+23:55:29 port.rs sha256 55f281c1c324ecc8ed3629b062fc7d1b3e5266015ce5b7f084004b207e681aa5
+23:55:30 tirion: session sess_c13dc618d44f2fa9
+23:55:31 tool: read_slice, ts/ms/src/index.ts
+23:55:32 tool: glob, **/*
+23:55:33 tool: read_slice, ts/ms/rust/index-rs/src/port.rs
+23:55:35 tool: shell, rust-anything build ts/ms/rust/index-rs
+23:55:38 tool: shell, rust-anything diff ts/ms/rust/index-rs --json
+23:55:40 tool: shell, cargo test --manifest-path ts/ms/rust/index-rs/Cargo.toml --offline
+23:55:42 tool: shell, git status --short
+23:55:44 tirion: completed in 14s, 7 tool calls, 2 files, gemini-3.5-flash-lite, 136,907 input and 240
