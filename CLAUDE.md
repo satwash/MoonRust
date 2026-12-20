@@ -75,7 +75,9 @@ Full contract: `docs/ARCHITECTURE.md`. It replaces the many-agent crew in the or
 
 **Tools**: run Tirion sessions with `scratch/tirion-run.sh <id> <prompt> <log>` (waits out an allowance reset). `scratch/record.command` is the owner's screen recorder (evidence only, not part of Moonrust). Passing port in `scratch/port-pass.rs`, stubs in `scratch/stubs/`. Night runs happen in the worktree `../MoonRust-live`; while one runs, only read. `tmux` 3.8a is in `../.toolchain/tmux/`; `ffmpeg` is not installed.
 
-**Order** now: fix the Sonar and report findings from the night, pull-the-plug demo, untouched run tonight, then 04.
+Night findings fixed by session 09 (`d23e42a`): 424 tests pass, gate OK, 0 open issues. When nobody is at the Mac it sleeps between commands: run tests under `caffeinate -i`, or sleeping shows up as test timeouts.
+
+**Order** now: pull-the-plug demo (by day, before 13:30), untouched run tonight, then 04.
 
 **Owner decisions** (2026-12-19):
 - Commit and push after each build session and each Sonar round; keep `docs/chat-log.txt`.

@@ -34,6 +34,7 @@ Test runs on 2026-12-19 used a fake local model server to check session behaviou
 | 2026-12-19 | build-01 | 3 | 3 | 0 | ERROR → OK ("Sonar way", coverage 97.4%) |
 | 2026-12-19 | build-02 | 4 | 4 | 0 | ERROR → OK (coverage 85.1%) |
 | 2026-12-19 | build-03b-a | 0 | 0 | 0 | OK (coverage 86.1%) |
+| 2026-12-20 | build-09 | 1 (S8786, `preflight.ts`) | 1 | 0 | OK (coverage 89.5%) |
 
 ## Build 3b session c: pull the plug, end to end (2026-12-19 19:12)
 
