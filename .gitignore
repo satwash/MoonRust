@@ -18,3 +18,10 @@ runs/*/watchdog.pid
 runs/*/panes/
 runs/*/panes.jsonl
 runs/**/*.tmp
+
+# Local working notes (kept on disk, not published)
+CLAUDE.md
+docs/chat-log.txt
+docs/day1-spike.md
+prompts/build/04-kill-test.md
+prompts/build/03b-see-it-working.md
